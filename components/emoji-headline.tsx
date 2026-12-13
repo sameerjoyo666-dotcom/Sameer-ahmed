@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { motion, useReducedMotion, type Transition } from "motion/react"
+import { motion, type Transition } from "motion/react"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 import { EMOJI_SETS, HeadlineEmoji, type EmojiId, type EmojiSetName } from "@/components/headline-emoji"
 
 export interface EmojiHeadlineProps {

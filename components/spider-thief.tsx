@@ -1,13 +1,8 @@
 "use client"
 
 import * as React from "react"
-import {
-  animate,
-  motionValue,
-  useReducedMotion,
-  type MotionValue,
-  type ValueAnimationTransition,
-} from "motion/react"
+import { animate, motionValue, type MotionValue, type ValueAnimationTransition } from "motion/react"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 import { playGlassRebirth } from "@/components/glass-rebirth"
 import {
   copyPiece,

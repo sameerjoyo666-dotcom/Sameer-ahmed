@@ -205,8 +205,8 @@
   flex-direction: column;
   justify-content: center;
   border-radius: 24px;
-  background: #1e1e1e;
-  color: #f4f2ee;
+  background: #0038ff;
+  color: #fff;
 }
 
 /* Sized from the card, so the longest line always fits. */
@@ -263,12 +263,12 @@
 }
 
 .bio-toggle:focus-visible .bio-pill-shape {
-  fill: #383736;
+  fill: #fff;
 }
 
 @media (hover: hover) {
   .bio-toggle:hover .bio-pill-shape {
-    fill: #383736;
+    fill: #fff;
   }
 }
 
@@ -277,13 +277,13 @@
   width: 0.66em;
   height: 0.66em;
   fill: none;
-  stroke: #fff;
+  stroke: #0038ff;
   stroke-width: 2.4;
   transition: transform 420ms cubic-bezier(0.45, 0.05, 0.3, 1);
 }
 
 .bio-arrow-heads {
-  fill: #fff;
+  fill: #0038ff;
   stroke: none;
 }
 
@@ -341,5 +341,16 @@
   .bio-option[data-state] .bio-letter {
     transform: none;
     transition: none;
+  }
+}
+
+/* Code button: the blinking caret in the active box */
+.code-caret {
+  animation: code-caret 1s steps(1) infinite;
+}
+
+@keyframes code-caret {
+  50% {
+    opacity: 0;
   }
 }

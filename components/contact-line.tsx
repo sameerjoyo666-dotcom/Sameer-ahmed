@@ -1,12 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { motion, useReducedMotion, type Transition } from "motion/react"
+import { motion, type Transition } from "motion/react"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 const EMAIL = "sameerahmednasrullah@gmail.com"
 
 const INK = "#17181c"
-const ORANGE = "#ff6a00"
+const BLUE = "#0038ff"
 const FADED = "#cbcdd2"
 
 interface ContactTarget {
@@ -32,20 +33,6 @@ const TARGETS: ContactTarget[] = [
       <>
         <circle cx="12" cy="7.5" r="3.75" />
         <path d="M5 20.500c.6-4.200 3.300-6.500 7-6.500s6.400 2.300 7 6.500" />
-      </>
-    ),
-  },
-  {
-    id: "gmail",
-    label: "Gmail",
-    action: "Write to me in Gmail",
-    part: "gmail.com",
-    href: `https://mail.google.com/mail/?view=cm&fs=1&to=${EMAIL}`,
-    external: true,
-    icon: (
-      <>
-        <circle cx="12" cy="12" r="8.75" />
-        <path d="M3.250 12h17.500M12 3.250c2.500 2.600 3.600 5.500 3.600 8.750s-1.100 6.150-3.600 8.750c-2.500-2.600-3.600-5.500-3.600-8.750s1.100-6.150 3.600-8.750Z" />
       </>
     ),
   },
@@ -117,7 +104,7 @@ export function ContactLine() {
               data-spider
               aria-hidden="true"
               initial={false}
-              animate={{ color: !active ? INK : i >= from && i < until ? ORANGE : FADED }}
+              animate={{ color: !active ? INK : i >= from && i < until ? BLUE : FADED }}
               transition={COLOUR}
             >
               {char}
@@ -176,7 +163,7 @@ export function ContactLine() {
               strokeLinejoin="round"
               aria-hidden="true"
               initial={false}
-              animate={{ stroke: on ? "#3c3f46" : "#8d9199", y: on && !reducedMotion ? -1 : 0 }}
+              animate={{ stroke: on ? BLUE : "#8d9199", y: on && !reducedMotion ? -1 : 0 }}
               transition={COLOUR}
             >
               {target.icon}

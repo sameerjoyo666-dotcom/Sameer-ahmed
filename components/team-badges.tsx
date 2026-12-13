@@ -1,14 +1,8 @@
 "use client"
 
 import * as React from "react"
-import {
-  animate,
-  motion,
-  useAnimationFrame,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-} from "motion/react"
+import { animate, motion, useAnimationFrame, useMotionValue, useTransform } from "motion/react"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 export interface TeamProject {
   category: string

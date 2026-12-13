@@ -2,14 +2,8 @@
 
 import * as React from "react"
 import Image from "next/image"
-import {
-  animate,
-  motion,
-  useAnimationFrame,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-} from "motion/react"
+import { animate, motion, useAnimationFrame, useMotionValue, useTransform } from "motion/react"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))

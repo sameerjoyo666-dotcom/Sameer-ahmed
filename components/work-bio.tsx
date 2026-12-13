@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { useInView, useReducedMotion } from "motion/react"
+import { useInView } from "motion/react"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 interface BioLine {
   lead: string
@@ -13,27 +14,27 @@ interface BioLine {
 const LINES: BioLine[] = [
   {
     lead: "I'm",
-    color: "#c99b7e",
+    color: "#ffd3b5",
     options: ["Sameer Ahmed", "a UI/UX Designer", "a Brand Designer", "a Graphic Designer"],
   },
   {
     lead: "I design",
-    color: "#f2553d",
+    color: "#ffab9c",
     options: ["SaaS platforms", "Mobile apps", "Brand identities", "Packaging", "US campaigns", "2D games"],
   },
   {
     lead: "I worked for",
-    color: "#7c8dba",
+    color: "#a9d4ff",
     options: ["Silk Crafts", "Chalo", "Backtech", "DES Pakistan"],
   },
   {
     lead: "And with",
-    color: "#e5b45b",
+    color: "#ffd35c",
     options: ["The Paleta Bar", "Prepaid Recon", "Great View", "Purelane", "MedPlus", "My Gulf"],
   },
   {
     lead: "I made",
-    color: "#f78fb3",
+    color: "#ffb3d4",
     options: ["200+ SaaS screens", "60+ app screens", "10+ brand systems", "a playable 2D game", "5+ event campaigns"],
   },
 ]
@@ -144,16 +145,14 @@ export function WorkBio() {
   const cardRef = React.useRef<HTMLDivElement | null>(null)
   const inView = useInView(cardRef, { amount: 0.3 })
   const [turns, setTurns] = React.useState(() => LINES.map(() => 0))
-  const [hovered, setHovered] = React.useState(false)
   const [focused, setFocused] = React.useState(false)
   const beat = React.useRef(0)
 
   const swap = (line: number) =>
     setTurns((prev) => prev.map((n, i) => (i === line ? n + 1 : n)))
 
-  // Runs only while it is on screen and nobody is pointing at it or tabbing through it.
-  const held = hovered || focused
-  const playing = inView && !held && !reducedMotion
+  // Loops for as long as it is on screen. Only tabbing through it with the keyboard holds it.
+  const playing = inView && !focused && !reducedMotion
   React.useEffect(() => {
     if (!playing) return
     const timer = window.setInterval(() => {
@@ -168,8 +167,6 @@ export function WorkBio() {
     <div
       ref={cardRef}
       className="bio-card"
-      onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
       onFocus={(event) => setFocused(event.target.matches(":focus-visible"))}
       onBlur={() => setFocused(false)}
     >
@@ -179,7 +176,7 @@ export function WorkBio() {
             key={line.lead}
             {...line}
             turns={turns[i]}
-            announce={held}
+            announce={focused}
             onSwap={() => swap(i)}
           />
         ))}

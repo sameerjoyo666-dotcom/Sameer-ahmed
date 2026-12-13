@@ -3,9 +3,11 @@
 import * as React from "react"
 import { MacTopDock } from "@/components/mac-dock"
 import { EmojiHeadline } from "@/components/emoji-headline"
+import { CodeCta } from "@/components/code-cta"
 import { ContactLine } from "@/components/contact-line"
 import { WorkBio } from "@/components/work-bio"
 import { PhotoGlobe } from "@/components/photo-globe"
+import { SheepMap } from "@/components/sheep-map"
 import type { GalleryPhoto } from "@/lib/gallery-types"
 import { SpiderThief } from "@/components/spider-thief"
 import { SameerHangingCard } from "@/components/sameer-hanging-card"
@@ -108,6 +110,10 @@ const CERTIFICATES = [
 
 const HEADLINE = ["Hello! I'm", "Sameer Ahmed."]
 
+/** Where the hero button goes. */
+const DETAILED_PORTFOLIO =
+  "https://www.figma.com/design/DOm60Q1yfPUDrlbDcDEImH/Sameer-s-Portfolio?node-id=0-1&t=FbVVg8LZ4UlA7agW-1"
+
 export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
   const [activeNav, setActiveNav] = React.useState("about")
 
@@ -125,11 +131,16 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
         className="flex items-center overflow-hidden bg-white pt-28 pb-14 sm:pt-32 sm:pb-20 lg:min-h-svh lg:pt-24 lg:pb-12"
       >
         <div className="mx-auto flex w-full max-w-[1220px] flex-col gap-12 px-5 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-          <EmojiHeadline
-            lines={HEADLINE}
-            data-spider="letters"
-            className="headline-serif text-[12vw] text-[#111216] sm:text-[11vw] lg:min-w-0 lg:flex-1 lg:text-[min(7.2vw,100px)]"
-          />
+          <div className="lg:min-w-0 lg:flex-1">
+            <EmojiHeadline
+              lines={HEADLINE}
+              data-spider="letters"
+              className="headline-serif text-[12vw] text-[#111216] sm:text-[11vw] lg:text-[min(7.2vw,100px)]"
+            />
+            <div className="mt-7 sm:mt-9">
+              <CodeCta href={DETAILED_PORTFOLIO} label="Visit detailed portfolio" />
+            </div>
+          </div>
           <div data-spider className="flex shrink-0 justify-center">
             <SameerHangingCard cordLength={52} />
           </div>
@@ -350,6 +361,31 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
                 </p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* BRANDS: each sheep is a client; draw a loop on the grass to add one */}
+      <section
+        id="brands"
+        aria-labelledby="brands-title"
+        className="border-t border-black/[0.06] bg-[#F0EAE0] scroll-mt-6 py-14 sm:scroll-mt-0 sm:py-24"
+      >
+        <div className="mx-auto max-w-[1220px] sm:px-10">
+          <div className="flex flex-col justify-between gap-4 px-5 sm:px-0 md:flex-row md:items-end">
+            <h2
+              id="brands-title"
+              className="max-w-[560px] text-[clamp(28px,8.4vw,32px)] font-bold tracking-[-0.03em] leading-[1.12] text-[#111216] sm:text-[42px]"
+            >
+              Brands I&apos;ve looked after.
+            </h2>
+            <p className="max-w-[360px] text-[13.5px] leading-relaxed text-[#475569]">
+              Every sheep is a brand I&apos;ve worked on. Pick one to meet it.
+              <span className="hidden pointer-fine:inline"> Draw a loop on the grass to add yours.</span>
+            </p>
+          </div>
+          <div className="mt-4 sm:mt-2">
+            <SheepMap />
           </div>
         </div>
       </section>

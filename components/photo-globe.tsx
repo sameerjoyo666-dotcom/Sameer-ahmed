@@ -2,15 +2,8 @@
 
 import * as React from "react"
 import dynamic from "next/dynamic"
-import {
-  animate,
-  motion,
-  useInView,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-  type MotionValue,
-} from "motion/react"
+import { animate, motion, useInView, useMotionValue, useTransform, type MotionValue } from "motion/react"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
 import type { GlobeHandle, GlobePhoto, TilePose } from "@/components/photo-globe-scene"
 import { FRAME, frameAspect, largeSrc, smallSrc, type GalleryPhoto } from "@/lib/gallery-types"
 
