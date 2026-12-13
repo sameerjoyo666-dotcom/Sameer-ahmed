@@ -1,0 +1,345 @@
+@import "tailwindcss";
+
+.headline-serif {
+  font-family: var(--font-headline), Georgia, serif;
+  font-weight: 450;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+
+/* Spider: legs scurry while it moves, and only twitch while it waits. */
+.spider {
+  filter: drop-shadow(0 5px 5px rgb(17 18 22 / 0.22));
+}
+
+.spider-leg {
+  transform-origin: 0 0;
+  animation: spider-leg 1.4s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.spider[data-scurry="true"] .spider-leg {
+  animation-duration: 90ms;
+  animation-play-state: running;
+}
+
+@keyframes spider-leg {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+/* Glass rebirth: how stolen items come back. */
+.glass-rebirth {
+  position: absolute;
+  perspective: 1100px;
+}
+
+.glass-pane,
+.glass-tint,
+.glass-shine,
+.glass-shard,
+.glass-edge {
+  position: absolute;
+  inset: 0;
+}
+
+.glass-pane {
+  border: 1px solid rgb(255 255 255 / 0.9);
+  background: linear-gradient(
+    130deg,
+    rgb(255 255 255 / 0.65),
+    rgb(150 185 255 / 0.26) 38%,
+    rgb(196 170 255 / 0.2) 62%,
+    rgb(255 255 255 / 0.6)
+  );
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 0 26px rgb(120 160 255 / 0.32),
+    0 24px 60px -18px rgb(0 56 255 / 0.34);
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+
+.glass-shard {
+  will-change: transform, opacity;
+}
+
+.glass-tint {
+  background: linear-gradient(
+    125deg,
+    rgb(255 255 255 / 0.8),
+    rgb(130 170 255 / 0.36) 30%,
+    rgb(190 160 255 / 0.24) 52%,
+    rgb(140 225 255 / 0.34) 72%,
+    rgb(255 255 255 / 0.7)
+  );
+}
+
+.glass-edge {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: rgb(70 120 255 / 0.5);
+  stroke-width: 1;
+}
+
+.glass-shine {
+  overflow: hidden;
+}
+
+.glass-beam {
+  height: 100%;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(150 190 255 / 0.45) 30%,
+    rgb(255 255 255 / 0.95) 50%,
+    rgb(200 170 255 / 0.4) 70%,
+    transparent
+  );
+}
+
+/* Above every section, below the dock (z-50). */
+.glass-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The menu floats above the page, so its glass does too. */
+.glass-layer-fixed {
+  position: fixed;
+  z-index: 55;
+}
+
+/* Wins over inline and animated opacity while the spider has the piece. */
+[data-stolen] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Contact line */
+.contact-line {
+  display: flex;
+  min-height: 420px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 88px 16px 64px;
+}
+
+.contact-address {
+  position: relative;
+  font-family: var(--font-rounded), ui-rounded, sans-serif;
+  font-size: min(5.2vw, 40px);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  /* Keeps letters in the same place in the address and in its invisible copies. */
+  font-kerning: none;
+}
+
+.contact-address a {
+  border-radius: 6px;
+}
+
+.contact-ghost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.contact-bracket {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  height: 24px;
+  border: 1.5px dashed #cfd1d6;
+  border-top: 0;
+  transform-origin: 50% 0;
+}
+
+.contact-label {
+  position: absolute;
+  inset: calc(100% + 36px) 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: #6b6f78;
+}
+
+.contact-icons {
+  display: flex;
+  gap: 10px;
+  margin-top: 84px;
+}
+
+.contact-icon {
+  display: flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.contact-icon:focus-visible,
+.contact-address a:focus-visible {
+  outline: 2px solid #0038ff;
+  outline-offset: 2px;
+}
+
+/* Work bio: toggles that swap the word beside them */
+.bio-card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: 24px;
+  background: #1e1e1e;
+  color: #f4f2ee;
+}
+
+/* Sized from the card, so the longest line always fits. */
+.bio-lines {
+  padding: 8cqi 7.5cqi;
+  font-size: 5.5cqi;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.bio-line {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  padding-block: 0.22em;
+  white-space: nowrap;
+}
+
+.bio-toggle {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* Larger touch area than the pill itself. */
+.bio-toggle::after {
+  position: absolute;
+  inset: -0.35em -0.3em;
+  content: "";
+}
+
+.bio-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.bio-pill {
+  position: relative;
+  display: flex;
+  width: 1.67em;
+  height: 0.9em;
+  align-items: center;
+  justify-content: center;
+}
+
+.bio-pill-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--bio-color);
+  transition: fill 160ms ease-out;
+}
+
+.bio-toggle:focus-visible .bio-pill-shape {
+  fill: #383736;
+}
+
+@media (hover: hover) {
+  .bio-toggle:hover .bio-pill-shape {
+    fill: #383736;
+  }
+}
+
+.bio-arrows {
+  position: relative;
+  width: 0.66em;
+  height: 0.66em;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  transition: transform 420ms cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+
+.bio-arrow-heads {
+  fill: #fff;
+  stroke: none;
+}
+
+.bio-word {
+  display: grid;
+  justify-items: start;
+  color: var(--bio-color);
+  /* Clips above and below only, so a longer word is never cut at the side. */
+  clip-path: inset(0 -100vw);
+  transition: width 350ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bio-option {
+  grid-area: 1 / 1;
+  white-space: pre;
+}
+
+.bio-option:not([data-state="in"]) {
+  pointer-events: none;
+}
+
+.bio-letter {
+  display: inline-block;
+}
+
+.bio-option[data-state="in"] .bio-letter {
+  transition: transform 350ms cubic-bezier(0.16, 1, 0.3, 1) calc(70ms + var(--i) * 24ms);
+}
+
+.bio-option[data-state="above"] .bio-letter {
+  transform: translateY(-115%) rotate(-14deg);
+  transition: transform 170ms cubic-bezier(0.5, 0, 0.9, 0.6) calc(var(--i) * 24ms);
+}
+
+/* The next word waits here, moved without being seen. */
+.bio-option[data-state="below"] .bio-letter {
+  transform: translateY(115%) rotate(14deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bio-word,
+  .bio-arrows {
+    transition: none;
+  }
+
+  .bio-option {
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+  }
+
+  .bio-option[data-state="in"] {
+    opacity: 1;
+  }
+
+  .bio-option[data-state] .bio-letter {
+    transform: none;
+    transition: none;
+  }
+}
