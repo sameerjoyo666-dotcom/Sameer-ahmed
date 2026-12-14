@@ -77,7 +77,8 @@ export function createKarachi({ keep, cube, ball, tube, cone, model, art, paint,
     group.add(model(parts))
     const side = paint(BRIGHT.ink)
     const info = { width: 4, height: 4, wall: "", trim: "", urdu: "سی ویو", english: "SEA VIEW", goods: "cloth" as const }
-    add(group, cube, [side, side, side, side, art(shopSign(info, urduFont)), side], [0, 2, 0], [4.2, 1.05, 0.18])
+    const face = art(shopSign(info, urduFont))
+    add(group, cube, [side, side, side, side, face, face], [0, 2, 0], [4.2, 1.05, 0.18])
     return group
   }
 

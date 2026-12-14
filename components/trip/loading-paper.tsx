@@ -101,6 +101,7 @@ function layFire(canvas: HTMLCanvasElement) {
 }
 
 interface LoadingPaperProps {
+  label?: string
   /** How much has arrived, from 0 to 1. */
   done: number
   /** Everything is here: the paper burns away. */
@@ -112,7 +113,7 @@ interface LoadingPaperProps {
 }
 
 /** A blank page with one soft light on it, breathing while the city loads. */
-export function LoadingPaper({ done, burn, reducedMotion, onAlight, onBurnt }: LoadingPaperProps) {
+export function LoadingPaper({ label = "Loading the city", done, burn, reducedMotion, onAlight, onBurnt }: LoadingPaperProps) {
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
   const orbRef = React.useRef<HTMLDivElement | null>(null)
@@ -185,7 +186,7 @@ export function LoadingPaper({ done, burn, reducedMotion, onAlight, onBurnt }: L
         <style>{`.trip-paper { display: none } html:has(.trip-loading) { overflow: auto } .trip-enter { opacity: 1 !important; translate: none !important; visibility: visible !important }`}</style>
       </noscript>
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
-      <div role="progressbar" aria-label="Loading the city" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="absolute inset-0 grid place-items-center">
+      <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="absolute inset-0 grid place-items-center">
         <div ref={orbRef} aria-hidden="true" className="trip-orb relative size-[148px] md:size-[176px]">
           <div className="trip-halo absolute -inset-[45%] rounded-full bg-[radial-gradient(closest-side,rgb(255_190_92/0.75),rgb(255_190_92/0))]" />
           <div className="trip-breath absolute inset-0 overflow-hidden rounded-full bg-[#ffd9a0] shadow-[inset_0_0_26px_rgb(255_255_255/0.9)]">

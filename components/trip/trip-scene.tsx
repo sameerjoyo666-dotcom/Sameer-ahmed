@@ -10,6 +10,8 @@ import { createWorld, type PageLayout, type StopId, type WorldHandle } from "@/c
 interface SceneProps {
   layout: PageLayout
   light: boolean
+  /** Another scene is in front of it. */
+  paused: boolean
   reducedMotion: boolean
   urduFont: string
   designs: Design[]
@@ -92,7 +94,7 @@ function World({ layout, light, reducedMotion, urduFont, designs, handleRef, onV
 
 export default function TripScene(props: SceneProps) {
   return (
-    <Canvas flat shadows="percentage" dpr={[1, props.light ? 1.4 : 2]} resize={{ scroll: false }}>
+    <Canvas flat frameloop={props.paused ? "never" : "always"} shadows="percentage" dpr={[1, props.light ? 1.4 : 2]} resize={{ scroll: false }}>
       <World {...props} />
     </Canvas>
   )

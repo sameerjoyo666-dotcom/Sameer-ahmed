@@ -11,6 +11,7 @@ import { LoadingPaper } from "@/components/trip/loading-paper"
 import { LookAround } from "@/components/trip/look-around"
 import { RickshawRadio } from "@/components/trip/rickshaw-radio"
 import { ShopTour } from "@/components/trip/shop-tour"
+import { BUTTON, cn, FLOAT, SOFT, WHITE, YELLOW } from "@/components/trip/ui"
 import { HandIcon, HandPane } from "@/components/trip/view-hand"
 import { BRANDS, CHAI, JOBS, OFFERS, SKILLS, WORK } from "@/components/trip/tour-cards"
 import { MOODS, type Mode, type PageLayout, type Side, type Stop, type StopId, type WorldHandle } from "@/components/trip/world"
@@ -18,9 +19,8 @@ import { smallSrc, type GalleryPhoto } from "@/lib/gallery-types"
 import { useHandheld } from "@/lib/use-handheld"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
 
-const cn = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ")
-
 const Scene = dynamic(() => import("@/components/trip/trip-scene"), { ssr: false })
+const SeaView = dynamic(() => import("@/components/trip/sea-view"), { ssr: false })
 
 /** Keys that turn, and keys that set off. */
 const TURNS: Record<string, number> = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }
@@ -56,13 +56,6 @@ class SceneBoundary extends React.Component<{ children: React.ReactNode; onFail:
   }
 }
 
-const FLOAT = "shadow-[0_8px_20px_-8px_rgb(50_10_80/0.6)]"
-const BUTTON = `pointer-events-auto min-h-11 rounded-full px-4 text-[14px] md:px-5 font-bold whitespace-nowrap transition-[background-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${FLOAT}`
-const YELLOW = "bg-[#fbc926] text-[#111216] hover:bg-[#ffd94f] focus-visible:outline-white"
-const WHITE = "bg-white text-[#111216] hover:bg-[#f3ecff] focus-visible:outline-white"
-
-const SOFT = "rounded-full transition-[background-color,scale] duration-150 hover:bg-black/[0.07] active:scale-95 focus-visible:outline-2 focus-visible:outline-[#0038FF]"
-
 const CARD = "pointer-events-auto overflow-hidden rounded-[22px] bg-white text-[#111216] shadow-[0_30px_60px_-24px_rgb(50_10_80/0.6)] md:rounded-[28px]"
 
 interface RoadTripProps {
@@ -91,6 +84,8 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   const [design, setDesign] = React.useState<number | null>(null)
   const [radio, setRadio] = React.useState(false)
   const [looking, setLooking] = React.useState(false)
+  /** Sea View is open, a scene of its own. */
+  const [sea, setSea] = React.useState(false)
   const [riding, setRiding] = React.useState(false)
   const [moved, setMoved] = React.useState(false)
   const [reached, setReached] = React.useState<StopId[]>([])
@@ -157,6 +152,12 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
     setMode(next)
   }, [])
   const leave = React.useCallback(() => go("scroll"), [go])
+  const enter = React.useCallback((stop: StopId) => {
+    if (stop !== "seaview") return setOpened(stop)
+    worldRef.current?.wheel(false, 0)
+    setSea(true)
+  }, [])
+  const leaveSea = React.useCallback(() => setSea(false), [])
 
   // The camera goes to the shop, and back when the words close.
   React.useEffect(() => worldRef.current?.visit(opened), [opened])
@@ -192,10 +193,10 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       const target = event.target instanceof Element ? event.target : null
       if (event.ctrlKey || event.metaKey || event.altKey || target?.closest("input, textarea, dialog")) return
       // The building being looked at has keys of its own.
-      if (looking) return
+      if (looking || sea) return
       const key = event.key.toLowerCase()
       if (key === "h" && !event.repeat) worldRef.current?.honk()
-      if (key === "enter" && near && !opened && !target?.closest("button, a")) setOpened(near)
+      if (key === "enter" && near && !opened && !target?.closest("button, a")) enter(near)
       if (key === "escape" && !event.defaultPrevented) {
         if (opened) setOpened(null)
         else if (hand) setHand(false)
@@ -229,7 +230,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       window.removeEventListener("blur", drop)
       drop()
     }
-  }, [near, opened, looking, hand, leave])
+  }, [near, opened, looking, sea, hand, enter, leave])
 
   const onPlace = React.useCallback((name: string, stop: StopId) => setPlace({ name, stop }), [])
   const reachedRef = React.useRef(new Set<StopId>())
@@ -244,12 +245,12 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   }, [])
   const nearRef = React.useRef<StopId | null>(null)
   const onVisit = React.useCallback((stop: StopId) => {
-    if (nearRef.current === stop) setOpened(stop)
-  }, [])
+    if (nearRef.current === stop) enter(stop)
+  }, [enter])
   const onNear = React.useCallback((stop: StopId | null) => {
     nearRef.current = stop
     setNear(stop)
-    if (stop && !reachedRef.current.has(stop)) {
+    if (stop && SHOPS.includes(stop) && !reachedRef.current.has(stop)) {
       reachedRef.current.add(stop)
       setReached([...reachedRef.current])
       setFresh(stop)
@@ -336,6 +337,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
             <Scene
               layout={layout}
               light={light}
+              paused={sea}
               reducedMotion={reducedMotion}
               urduFont={urduFont}
               designs={designs}
@@ -361,7 +363,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
         id="top"
         data-stop="top"
         data-free={FREE.top}
-        inert={!shown || mode !== "scroll" || looking}
+        inert={!shown || mode !== "scroll" || looking || sea}
         className={cn(
           (mode !== "scroll" || looking) && "invisible",
           "pointer-events-none relative h-svh px-3 pt-3 md:flex md:items-center md:px-[max(40px,calc((100vw-1240px)/2))] md:pt-0"
@@ -413,10 +415,10 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       {!burnt && <LoadingPaper done={loaded} burn={ready || lost || shown} reducedMotion={reducedMotion} onAlight={onAlight} onBurnt={onBurnt} />}
 
       {/* On the shop itself: the scene moves it along. */}
-      {can3D && near && !opened && !looking && (
+      {can3D && near && !opened && !looking && !sea && (
         <div ref={onPin} className="pointer-events-none fixed top-0 left-0 z-20 size-0">
           <div className="absolute -translate-x-1/2 -translate-y-1/2">
-            <button type="button" onClick={() => setOpened(near)} className={cn(BUTTON, YELLOW, "trip-call min-h-14 border-[3px] border-white px-8 text-[17px]")}>
+            <button type="button" onClick={() => enter(near)} className={cn(BUTTON, YELLOW, "trip-call min-h-14 border-[3px] border-white px-8 text-[17px]")}>
               Visit
               {!light && <kbd className="ml-2.5 rounded-md bg-black/10 px-2 py-0.5 font-sans text-[12px]">Enter</kbd>}
             </button>
@@ -428,9 +430,9 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
         <div
           className={cn(
             "pointer-events-none fixed inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-3 px-3 md:transition-transform md:duration-500",
-            (opened || looking) && "hidden",
+            (opened || looking || sea) && "hidden",
             // Out of the way of the words.
-            mode === "scroll" && place.stop === "top" && "md:translate-x-[25vw]"
+            mode === "scroll" && place.stop === "top" && "md:translate-x-[min(25vw,calc(50vw-390px))]"
           )}
         >
           {driving && light && <DriveStick onSteer={onSteer} />}
@@ -451,12 +453,16 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
             </div>
           )}
           <div className="flex flex-wrap items-center justify-center gap-2">
-                <div className={cn("flex min-h-11 items-center gap-3 rounded-full bg-white px-4 text-[14px] font-semibold text-[#111216] max-md:mx-8", FLOAT)}>
-                  <span role="status" className="truncate">
+                <div className={cn("flex min-h-11 items-center rounded-full bg-white px-3", FLOAT)}>
+                  <span role="status" className="sr-only">
                     {place.name}
                   </span>
                   <CheckpointRow points={CHECKPOINTS} done={reached} />
                 </div>
+                <a href={DETAILED_PORTFOLIO} target="_blank" rel="noreferrer" className={cn(BUTTON, "flex items-center bg-[#0038FF] text-white hover:bg-[#002bc4] focus-visible:outline-white md:order-last")}>
+                  <span className="max-md:hidden">Visit my portfolio</span>
+                  <span className="md:hidden">My portfolio</span>
+                </a>
                 <span aria-hidden="true" className="h-0 basis-full md:hidden" />
                 <button
                   type="button"
@@ -487,7 +493,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
         </div>
       )}
 
-      {driving && !moved && !looking && (
+      {driving && !moved && !looking && !sea && (
         <p role="status" className={cn("pointer-events-none fixed top-4 left-1/2 z-20 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-white px-5 py-3 text-center text-[14.5px] font-semibold text-[#111216]", FLOAT)}>
           {light
               ? "Push the stick to drive. Every yellow ring is a checkpoint."
@@ -495,9 +501,11 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
         </p>
       )}
 
-      {can3D && <CheckpointNote points={CHECKPOINTS} done={reached} fresh={looking ? null : fresh} />}
+      {can3D && <CheckpointNote points={CHECKPOINTS} done={reached} fresh={looking || sea ? null : fresh} />}
 
-      {radio && <RickshawRadio low={looking} side={opened ? FREE[opened] : "right"} onPlaying={onPlaying} onClose={() => setRadio(false)} />}
+      {radio && <RickshawRadio low={looking || sea} side={opened ? FREE[opened] : "right"} onPlaying={onPlaying} onClose={() => setRadio(false)} />}
+
+      {sea && <SeaView light={light} reducedMotion={reducedMotion} onClose={leaveSea} />}
 
       {looking && <LookAround light={light} riding={riding} onOrbit={onOrbit} onClose={lookAway} />}
 

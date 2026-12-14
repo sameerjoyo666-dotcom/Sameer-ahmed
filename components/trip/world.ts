@@ -511,14 +511,20 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       put(object, westAt(z) + inland, z, turn, r, scale, sandAt(inland))
     }
     for (let dz = -18; dz <= 18; dz += 3) for (const inland of [1.4, 5]) taken.push({ x: westAt(BEACH + dz) + inland, z: BEACH + dz, r: 2.6 })
-    shore(karachi.seaSign(), -7.5, 5.4, 0.1, 1.6)
-    shore(karachi.umbrella("#b25a45"), -1.5, 0.6, 0.9, 0.8)
-    shore(karachi.umbrella("#d3a15f"), -12.6, 0.8, 1.1, 0.8)
+    shore(karachi.umbrella("#b25a45"), -10.8, 0.4, 0.9, 0.8)
+    shore(karachi.umbrella("#d3a15f"), -16.4, 0.6, 1.1, 0.8)
     shore(karachi.umbrella("#4d6a78"), 13.6, 0.6, 0.7, 0.8)
     shore(karachi.cart(), 8.6, 4.4, 0.2, 1)
     named.push({ name: "Sea View", x: westAt(BEACH) + 2, z: BEACH, r: 12 })
   }
   // --- One shop at every stop --------------------------------------------------------------------
+  /** The board at Sea View, in open sand away from the old wall. Beside it one can go to the beach itself. */
+  const seaBoard = new THREE.Group().add(karachi.seaSign())
+  const seaMark = (() => {
+    const z = BEACH + 0.6
+    for (const [dx, dz, r] of [[0, 4.5, 3], [-3, 3, 2], [3, 3, 2]]) taken.push({ x: westAt(z) + 2.5 + dx, z: z + dz, r })
+    return put(seaBoard, westAt(z) + 2.5, z, 0.72, 2, 1.12, sandAt(2.5))
+  })()
   interface Site {
     id: StopId
     shop: Shop
@@ -636,7 +642,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   prop("barrel", "seaview", -0.23, 4.6, 0.6)
   prop("barrel", "seaview", -0.215, 5.8, 0.6, 1, 1)
   // At the back of the sand, which is left open.
-  for (const [file, dz, inland, turn, scale] of [["tent3", 18.5, 4.4, 1.3, 0.72], ["bench", 3.4, 4.2, 1.5, 1], ["hotdog", -18.5, 5, 1.2, 0.9]] as const)
+  for (const [file, dz, inland, turn, scale] of [["tent3", 18.5, 4.4, 1.3, 0.72], ["bench", 12.2, 4.4, 1.5, 1], ["hotdog", -18.5, 5, 1.2, 0.9]] as const)
     propAt(file, westAt(BEACH + dz) + inland, BEACH + dz, turn, 0, scale, sandAt(inland))
   propAt("ship", westAt(BEACH - 5) - 11, BEACH - 5, 1.15, 0, 0.95, SEA - 1.7, true)
   // A house on stilts, where the road comes near the water again.
@@ -771,8 +777,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
         // Far enough in front of the road not to hide it.
         const at = place(stop, front ? (i ? -0.2 : -0.44) : i ? 0.34 : -0.34, front ? -9.8 : 9.4)
         const height = SADDAR[kind]
-        // Its front is always on the side that is seen.
-        const mark = put(new THREE.Group(), at.x, at.z, at.turn + (front ? Math.PI : 0), height ? 2.8 : 3.8)
+        // The city buildings face the road, like a real street. The others show their front to the viewer.
+        const mark = put(new THREE.Group(), at.x, at.z, at.turn + (front && !height ? Math.PI : 0), height ? 2.8 : 3.8)
         if (!height) {
           props.add(kind, mark.object)
           if (kind === "kirana") hang(mark.object, [["u_udhar", 1.9, 1.5, 2.1]])
@@ -1419,6 +1425,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     rickshaw.visible = !inWay({ x: rickshaw.position.x, z: rickshaw.position.z, r: 1 })
     for (const mark of landmarks) mark.hidden = mark !== sight?.mark && mark.r > 0.9 && inWay({ x: mark.object.position.x, z: mark.object.position.z, r: mark.r })
   }
+  const seaSite = { id: "seaview", shop: { group: seaBoard, middle: new THREE.Vector3(0, 3.1, 0) }, mark: seaMark } as unknown as Site
   const focus: FocusSpot = { amount: 0, centre: new THREE.Vector3(), radius: 8 }
   /** The shop that can be visited, which stands out from the rest. */
   const outlined: Outlined = { object: null, strength: 0 }
@@ -1733,9 +1740,10 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
         }
       }
     }
+    if (!near && Math.hypot(seaBoard.position.x - x, seaBoard.position.z - z) < 11.5) near = "seaview"
     if (near !== nearStop) onNear((nearStop = near))
     // It jumps up with a white line round it, until it is visited or left behind.
-    const caller = visiting || watching ? null : (sites.find(({ id }) => id === near) ?? null)
+    const caller = visiting || watching ? null : (near === "seaview" ? seaSite : (sites.find(({ id }) => id === near) ?? null))
     if (caller && caller !== calling) {
       calling?.mark.object.scale.setScalar(1)
       calling = caller
@@ -1955,6 +1963,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       const site = sites.find((item) => item.mark === mark)
       // The shop it stands in front of has its own tour. Small things just jump.
       if (site && site.id === nearStop) onVisit(site.id)
+      else if (mark === seaMark && nearStop === "seaview") onVisit("seaview")
       else if (!lookAt(mark)) {
         hop(mark)
         mark.tap?.()
