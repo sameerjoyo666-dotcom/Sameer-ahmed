@@ -98,9 +98,13 @@ export function PhotoGlobe({ photos: gallery }: { photos: GalleryPhoto[] }) {
     const rect = section.getBoundingClientRect()
     const room = rect.height - window.innerHeight
     if (room <= 0) return 0
+    const scrolled = -rect.top / room
+    const ramp = (from: number, to: number) => Math.min(1, Math.max(0, (scrolled - from) / (to - from)))
+    // Phones fly in, pause inside, then fly back out before the next section.
+    if (light) return ramp(0.05, 0.42) * (1 - ramp(0.6, 0.95))
     // A short pause on the globe first, and a longer one inside at the end.
-    return Math.min(1, Math.max(0, (-rect.top / room - 0.08) / 0.6))
-  }, [reducedMotion, jumpedIn])
+    return ramp(0.08, 0.68)
+  }, [reducedMotion, jumpedIn, light])
 
   const toggleInside = () => {
     if (reducedMotion) {
@@ -111,7 +115,10 @@ export function PhotoGlobe({ photos: gallery }: { photos: GalleryPhoto[] }) {
     if (!section) return
     const top = section.getBoundingClientRect().top + window.scrollY
     const room = section.offsetHeight - window.innerHeight
-    window.scrollTo({ top: inside ? top : top + room * 0.8, behavior: "smooth" })
+    const middle = top + room * 0.51
+    // On phones, "outside" is at both ends: leave by the nearer one.
+    const outside = light && window.scrollY >= middle - 2 ? top + room : top
+    window.scrollTo({ top: inside ? outside : light ? middle : top + room * 0.8, behavior: "smooth" })
   }
 
   // One value drives the open photo, so a click halfway simply turns it round.
@@ -215,7 +222,7 @@ export function PhotoGlobe({ photos: gallery }: { photos: GalleryPhoto[] }) {
       ref={sectionRef}
       id="gallery"
       aria-label="Photo gallery"
-      className="relative h-[320svh] bg-[#f3f3f3] motion-reduce:h-svh"
+      className="relative h-[320svh] bg-[#f3f3f3] motion-safe:max-sm:h-[400svh] motion-safe:pointer-coarse:h-[400svh] motion-reduce:h-svh"
     >
       <div className="sticky top-0 h-svh overflow-hidden">
         <SceneBoundary fallback={plainGrid}>
