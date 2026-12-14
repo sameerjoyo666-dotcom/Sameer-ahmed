@@ -1,0 +1,385 @@
+"use client"
+
+import * as React from "react"
+import dynamic from "next/dynamic"
+import { CodeCta } from "@/components/code-cta"
+import { DETAILED_PORTFOLIO } from "@/components/trip/content"
+import { DriveStick } from "@/components/trip/drive-stick"
+import { DesignViewer } from "@/components/trip/design-viewer"
+import { LookAround } from "@/components/trip/look-around"
+import { ShopTour } from "@/components/trip/shop-tour"
+import { BRANDS, CHAI, JOBS, OFFERS, SKILLS, WORK } from "@/components/trip/tour-cards"
+import { MOODS, type Mode, type PageLayout, type Side, type Stop, type StopId, type WorldHandle } from "@/components/trip/world"
+import { smallSrc, type GalleryPhoto } from "@/lib/gallery-types"
+import { useHandheld } from "@/lib/use-handheld"
+import { useReducedMotion } from "@/lib/use-reduced-motion"
+
+const cn = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ")
+
+const Scene = dynamic(() => import("@/components/trip/trip-scene"), { ssr: false })
+
+/** Keys that drive, as a direction on the screen. */
+const KEYS: Record<string, [number, number]> = {
+  arrowup: [0, -1],
+  arrowdown: [0, 1],
+  arrowleft: [-1, 0],
+  arrowright: [1, 0],
+  w: [0, -1],
+  s: [0, 1],
+  a: [-1, 0],
+  d: [1, 0],
+}
+
+/** The side each stop leaves open for the rickshaw, so the road zigzags past the words. */
+const FREE: Record<StopId, Side> = { top: "right", city: "left", seaview: "right", bazaar: "left", dhaba: "right", store: "left", valley: "right", mountains: "left", contact: "right" }
+
+const SHOPS: StopId[] = ["bazaar", "dhaba", "store", "valley", "mountains", "contact"]
+
+/** Without 3D the page still reads well on plain colour. */
+class SceneBoundary extends React.Component<{ children: React.ReactNode; onFail: () => void }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    this.props.onFail()
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+const FLOAT = "shadow-[0_8px_20px_-8px_rgb(50_10_80/0.6)]"
+const BUTTON = `pointer-events-auto min-h-11 rounded-full px-5 text-[14px] font-bold whitespace-nowrap transition-[background-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${FLOAT}`
+const YELLOW = "bg-[#fbc926] text-[#111216] hover:bg-[#ffd94f] focus-visible:outline-white"
+const WHITE = "bg-white text-[#111216] hover:bg-[#f3ecff] focus-visible:outline-white"
+
+const CARD = "pointer-events-auto overflow-hidden rounded-[22px] bg-white text-[#111216] shadow-[0_30px_60px_-24px_rgb(50_10_80/0.6)] md:rounded-[28px]"
+
+interface RoadTripProps {
+  photos: GalleryPhoto[]
+  /** CSS font family with Urdu letters, for the painted signs. */
+  urduFont: string
+}
+
+/** The whole portfolio as one drive down the page, from Karachi to the mountains. */
+export function RoadTrip({ photos, urduFont }: RoadTripProps) {
+  const reducedMotion = useReducedMotion()
+  const light = useHandheld()
+  const rootRef = React.useRef<HTMLDivElement | null>(null)
+  const worldRef = React.useRef<WorldHandle | null>(null)
+  const [layout, setLayout] = React.useState<PageLayout | null>(null)
+  const [ready, setReady] = React.useState(false)
+  const [lost, setLost] = React.useState(false)
+  const [place, setPlace] = React.useState<{ name: string; stop: StopId }>({ name: "Karachi", stop: "top" })
+  const [mode, setMode] = React.useState<Mode>("scroll")
+  const [near, setNear] = React.useState<StopId | null>(null)
+  const [opened, setOpened] = React.useState<StopId | null>(null)
+  const [design, setDesign] = React.useState<number | null>(null)
+  const [looking, setLooking] = React.useState(false)
+  const [moved, setMoved] = React.useState(false)
+  const modeRef = React.useRef<Mode>("scroll")
+  const land = React.useRef<number | null>(null)
+  const designs = React.useMemo(() => photos.map(({ id, width, height }) => ({ src: smallSrc(id), shape: width / height })), [photos])
+
+  // Measure the page, so each stop is reached as its words come up.
+  React.useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    let width = 0
+    let view = 0
+    const measure = () => {
+      // A phone's address bar changes the height while scrolling; that is not a new layout.
+      if (window.innerWidth !== width || Math.abs(window.innerHeight - view) > 140) {
+        width = window.innerWidth
+        view = window.innerHeight
+      }
+      // Put away, the page keeps its shape; only the size of the screen matters then.
+      if (modeRef.current !== "scroll") {
+        setLayout((now) => now && { ...now, width: root.clientWidth, view })
+        return
+      }
+      const stops = Array.from(root.querySelectorAll<HTMLElement>("[data-stop]"), (section): Stop => {
+        const card = section.querySelector("[data-card]")!.getBoundingClientRect()
+        return { id: section.dataset.stop as StopId, free: section.dataset.free as Side, top: card.top + window.scrollY, bottom: card.bottom + window.scrollY }
+      })
+      setLayout({ width: root.clientWidth, view, stops })
+    }
+    const watch = new ResizeObserver(measure)
+    watch.observe(root)
+    return () => watch.disconnect()
+  }, [])
+
+  const go = React.useCallback((next: Mode) => {
+    const world = worldRef.current
+    const now = modeRef.current
+    if (!world || now === next) return
+    if (now === "drive" && next === "scroll") land.current = world.scrollHere()
+    modeRef.current = next
+    // Otherwise Enter and Space would press the same button again while driving.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    world.setMode(next)
+    setOpened(null)
+    setMode(next)
+  }, [])
+  const leave = React.useCallback(() => go("scroll"), [go])
+
+  // The camera goes to the shop, and back when the words close.
+  React.useEffect(() => worldRef.current?.visit(opened), [opened])
+
+  // The page holds still while driving or looking up, then carries on from where the rickshaw is.
+  React.useLayoutEffect(() => {
+    if (mode === "scroll") {
+      if (land.current !== null) window.scrollTo({ top: land.current, behavior: "instant" })
+      land.current = null
+      return
+    }
+    const root = document.documentElement
+    root.style.overflow = "hidden"
+    return () => {
+      root.style.overflow = ""
+    }
+  }, [mode])
+
+  React.useEffect(() => {
+    const held = new Set<string>()
+    const steer = () => {
+      let [x, y] = [0, 0]
+      for (const key of held) {
+        x += KEYS[key][0]
+        y += KEYS[key][1]
+      }
+      worldRef.current?.steer(x, y)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target instanceof Element ? event.target : null
+      if (event.ctrlKey || event.metaKey || event.altKey || target?.closest("input, textarea, dialog")) return
+      // The building being looked at has keys of its own.
+      if (looking) return
+      const key = event.key.toLowerCase()
+      if (key === "h" && !event.repeat) worldRef.current?.honk()
+      if (key === "enter" && near && !opened && !target?.closest("button, a")) setOpened(near)
+      if (key === "escape" && !event.defaultPrevented) {
+        if (opened) setOpened(null)
+        else if (modeRef.current !== "scroll") leave()
+      }
+      // At a shop, the arrows scroll the words.
+      if (modeRef.current !== "drive" || opened) return
+      if (key in KEYS) {
+        event.preventDefault()
+        held.add(key)
+        setMoved(true)
+        steer()
+      }
+    }
+    const onUp = (event: KeyboardEvent) => {
+      if (held.delete(event.key.toLowerCase())) steer()
+    }
+    const drop = () => {
+      held.clear()
+      if (modeRef.current === "drive") steer()
+    }
+    window.addEventListener("keydown", onKey)
+    window.addEventListener("keyup", onUp)
+    window.addEventListener("blur", drop)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("keyup", onUp)
+      window.removeEventListener("blur", drop)
+      drop()
+    }
+  }, [near, opened, looking, leave])
+
+  const onPlace = React.useCallback((name: string, stop: StopId) => setPlace({ name, stop }), [])
+  const nearRef = React.useRef<StopId | null>(null)
+  const onVisit = React.useCallback((stop: StopId) => {
+    if (nearRef.current === stop) setOpened(stop)
+  }, [])
+  const onNear = React.useCallback((stop: StopId | null) => {
+    nearRef.current = stop
+    setNear(stop)
+    // Driving off closes what was open.
+    if (!stop) setOpened(null)
+  }, [])
+  const onSteer = React.useCallback((x: number, y: number) => {
+    worldRef.current?.steer(x, y)
+    if (x || y) setMoved(true)
+  }, [])
+  const onLook = React.useCallback(() => setLooking(true), [])
+  const onOrbit = React.useCallback((round: number, up: number, zoom: number) => worldRef.current?.orbit(round, up, zoom) ?? 1, [])
+  const lookAway = React.useCallback(() => {
+    worldRef.current?.lookAway()
+    setLooking(false)
+  }, [])
+  const onPin = React.useCallback((element: HTMLElement | null) => worldRef.current?.pinTo(element), [])
+  const onReady = React.useCallback(() => setReady(true), [])
+  const onLost = React.useCallback(() => {
+    setLost(true)
+    setLooking(false)
+    modeRef.current = "scroll"
+    setMode("scroll")
+  }, [])
+  const onStep = React.useCallback((step: number) => worldRef.current?.look(step), [])
+  const onPoint = React.useCallback((x: number, y: number) => worldRef.current?.point(x, y) ?? false, [])
+  const onPress = React.useCallback((x: number, y: number) => worldRef.current?.press(x, y), [])
+  const close = React.useCallback(() => setOpened(null), [])
+  const tour = (id: StopId) => ({
+    id,
+    side: FREE[id] === "left" ? ("right" as const) : ("left" as const),
+    flat: lost ? MOODS[id].ground : undefined,
+    open: opened === id,
+    onStep,
+    onPoint,
+    onPress,
+    onClose: close,
+  })
+  const driving = mode === "drive"
+  const can3D = ready && !lost
+
+  return (
+    <div ref={rootRef} style={{ backgroundColor: MOODS.top.ground }} className="relative overflow-x-clip selection:bg-[#0038FF] selection:text-white">
+      <style>{`
+        .trip-tour { scrollbar-width: none; container-type: size; --tour-height: 100cqh }
+        @media (prefers-reduced-motion: no-preference) {
+          .trip-visit { animation: trip-visit 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) }
+          .trip-call { animation: trip-visit 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), trip-call 1.5s ease-in-out 0.45s infinite }
+          .trip-call:hover, .trip-call:focus-visible { animation-play-state: paused }
+          @keyframes trip-call {
+            0%, 100% { transform: scale(1); box-shadow: 0 8px 20px -8px rgb(50 10 80 / 0.6), 0 0 0 0 rgb(255 255 255 / 0.85) }
+            50% { transform: scale(1.09); background-color: #ffe78a; box-shadow: 0 8px 20px -8px rgb(50 10 80 / 0.6), 0 0 0 16px rgb(255 255 255 / 0) }
+          }
+          @keyframes trip-visit { from { opacity: 0; scale: 0.7; translate: 0 16px } }
+        }
+      `}</style>
+
+      {layout && !lost && (
+        <div aria-hidden="true" className={cn("fixed inset-x-0 top-0 h-lvh transition-opacity duration-500", !ready && "opacity-0")}>
+          <SceneBoundary onFail={onLost}>
+            <Scene
+              layout={layout}
+              light={light}
+              reducedMotion={reducedMotion}
+              urduFont={urduFont}
+              designs={designs}
+              handleRef={worldRef}
+              onVisit={onVisit}
+              onPlace={onPlace}
+              onNear={onNear}
+              onDesign={setDesign}
+              onLook={onLook}
+              onReady={onReady}
+              onLost={onLost}
+            />
+          </SceneBoundary>
+        </div>
+      )}
+
+      <section
+        id="top"
+        data-stop="top"
+        data-free={FREE.top}
+        inert={mode !== "scroll" || looking}
+        className={cn(
+          (mode !== "scroll" || looking) && "invisible",
+          "pointer-events-none relative h-svh px-3 pt-3 md:flex md:items-center md:px-[max(40px,calc((100vw-1240px)/2))] md:pt-0"
+        )}
+      >
+        <div data-card className={cn(CARD, "w-full md:w-[min(42vw,520px)]")}>
+          <div className="px-5 pt-4 pb-5 sm:px-8 sm:pt-7 sm:pb-9">
+            <h1 className="headline-serif text-[clamp(38px,11vw,50px)] md:text-[clamp(46px,5.2vw,70px)]">Hello! I&apos;m Sameer Ahmed.</h1>
+            <p className="mt-3 max-w-[36ch] text-[15.5px] leading-relaxed text-[#3c4350] md:mt-5 md:text-[17.5px]">
+              I design apps, websites and brands in Karachi. Scroll to ride along, or take the wheel yourself.{can3D && ` ${light ? "Tap" : "Click"} any building to see it from every side.`}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-7">
+              <CodeCta href={DETAILED_PORTFOLIO} label="Visit detailed portfolio" />
+              {can3D && (
+                <button type="button" onClick={() => go("drive")} className="min-h-[54px] rounded-full bg-[#fbc926] px-6 text-[15px] font-semibold whitespace-nowrap transition-[background-color,scale] duration-150 hover:bg-[#ffd94f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038FF] active:scale-95 sm:text-[16px]">
+                  Drive yourself
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* The road: a long drive to each shop, then room to stop in front of it. */}
+      {!lost && (
+        <div aria-hidden="true">
+          {SHOPS.map((id, i) => (
+            <div key={id} data-stop={id} data-free={FREE[id]}>
+              <div className={i ? "h-[105svh]" : "h-[250svh]"} />
+              <div data-card className="h-[65svh]" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ShopTour {...tour("bazaar")} name="My work"
+        cards={[
+          ...(photos.length > 0 && can3D ? [{ title: "Designs on the board", note: light ? "Tap one to open it." : "Point at one and it pops out. Click to open it.", low: true }] : []),
+          ...WORK,
+        ]} />
+      <ShopTour {...tour("dhaba")} name="Skills" cards={SKILLS} />
+      <ShopTour {...tour("store")} name="Experience" cards={JOBS} />
+      <ShopTour {...tour("valley")} name="Brands I've looked after" cards={BRANDS} />
+      <ShopTour {...tour("mountains")} name="What you can hire me for" cards={OFFERS} />
+      <ShopTour {...tour("contact")} name="Contact" cards={CHAI} />
+
+      {!lost && <div aria-hidden="true" className="h-[30svh]" />}
+
+      {/* On the shop itself: the scene moves it along. */}
+      {can3D && near && !opened && !looking && (
+        <div ref={onPin} className="pointer-events-none fixed top-0 left-0 z-20 size-0">
+          <div className="absolute -translate-x-1/2 -translate-y-1/2">
+            <button type="button" onClick={() => setOpened(near)} className={cn(BUTTON, YELLOW, "trip-call min-h-14 border-[3px] border-white px-7 text-[17px]")}>
+              Visit the shop
+              {!light && <kbd className="ml-2.5 rounded-md bg-black/10 px-2 py-0.5 font-sans text-[12px]">Enter</kbd>}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {can3D && (
+        <div
+          className={cn(
+            "pointer-events-none fixed inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-3 px-3 md:transition-transform md:duration-500",
+            (opened || looking) && "hidden",
+            // Out of the way of the words.
+            mode === "scroll" && place.stop === "top" && "md:translate-x-[25vw]"
+          )}
+        >
+          {driving && light && <DriveStick onSteer={onSteer} />}
+          <div className="flex items-center justify-center gap-2">
+                <span role="status" className={cn("truncate rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-[#111216]", FLOAT)}>
+                  {place.name}
+                </span>
+                <button type="button" onClick={() => worldRef.current?.honk()} className={cn(BUTTON, WHITE)}>
+                  Honk
+                </button>
+                {driving ? (
+                  <button type="button" onClick={leave} className={cn(BUTTON, WHITE)}>
+                    Stop driving
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => go("drive")} className={cn(BUTTON, WHITE)}>
+                    Drive
+                  </button>
+                )}
+          </div>
+        </div>
+      )}
+
+      {driving && !moved && !looking && (
+        <p role="status" className={cn("pointer-events-none fixed top-4 left-1/2 z-20 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-white px-5 py-3 text-center text-[14.5px] font-semibold text-[#111216]", FLOAT)}>
+          {light
+              ? "Push the stick to drive. Stop on a yellow ring to visit a shop."
+              : "Drive with the arrow keys or W A S D. Stop on a yellow ring to visit a shop."}
+        </p>
+      )}
+
+      {looking && <LookAround light={light} onOrbit={onOrbit} onClose={lookAway} />}
+
+      <DesignViewer photos={photos} open={design} setOpen={setDesign} />
+    </div>
+  )
+}
