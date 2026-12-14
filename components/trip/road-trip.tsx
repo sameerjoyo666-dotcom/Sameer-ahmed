@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import dynamic from "next/dynamic"
+import { CheckpointNote, CheckpointRow } from "@/components/trip/checkpoints"
 import { CodeCta } from "@/components/code-cta"
 import { DETAILED_PORTFOLIO } from "@/components/trip/content"
 import { DriveStick } from "@/components/trip/drive-stick"
@@ -10,6 +11,7 @@ import { LoadingPaper } from "@/components/trip/loading-paper"
 import { LookAround } from "@/components/trip/look-around"
 import { RickshawRadio } from "@/components/trip/rickshaw-radio"
 import { ShopTour } from "@/components/trip/shop-tour"
+import { HandIcon, HandPane } from "@/components/trip/view-hand"
 import { BRANDS, CHAI, JOBS, OFFERS, SKILLS, WORK } from "@/components/trip/tour-cards"
 import { MOODS, type Mode, type PageLayout, type Side, type Stop, type StopId, type WorldHandle } from "@/components/trip/world"
 import { smallSrc, type GalleryPhoto } from "@/lib/gallery-types"
@@ -30,6 +32,16 @@ const FREE: Record<StopId, Side> = { top: "right", city: "left", seaview: "right
 
 const SHOPS: StopId[] = ["bazaar", "dhaba", "store", "valley", "mountains", "contact"]
 
+/** Every shop is a checkpoint, in the order of the road. */
+const CHECKPOINTS = [
+  { id: "bazaar", name: "My work" },
+  { id: "dhaba", name: "Skills" },
+  { id: "store", name: "Experience" },
+  { id: "valley", name: "Brands" },
+  { id: "mountains", name: "Services" },
+  { id: "contact", name: "Contact" },
+]
+
 /** Without 3D the page still reads well on plain colour. */
 class SceneBoundary extends React.Component<{ children: React.ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false }
@@ -48,6 +60,8 @@ const FLOAT = "shadow-[0_8px_20px_-8px_rgb(50_10_80/0.6)]"
 const BUTTON = `pointer-events-auto min-h-11 rounded-full px-4 text-[14px] md:px-5 font-bold whitespace-nowrap transition-[background-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${FLOAT}`
 const YELLOW = "bg-[#fbc926] text-[#111216] hover:bg-[#ffd94f] focus-visible:outline-white"
 const WHITE = "bg-white text-[#111216] hover:bg-[#f3ecff] focus-visible:outline-white"
+
+const SOFT = "rounded-full transition-[background-color,scale] duration-150 hover:bg-black/[0.07] active:scale-95 focus-visible:outline-2 focus-visible:outline-[#0038FF]"
 
 const CARD = "pointer-events-auto overflow-hidden rounded-[22px] bg-white text-[#111216] shadow-[0_30px_60px_-24px_rgb(50_10_80/0.6)] md:rounded-[28px]"
 
@@ -79,6 +93,9 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   const [looking, setLooking] = React.useState(false)
   const [riding, setRiding] = React.useState(false)
   const [moved, setMoved] = React.useState(false)
+  const [reached, setReached] = React.useState<StopId[]>([])
+  const [fresh, setFresh] = React.useState<StopId | null>(null)
+  const [hand, setHand] = React.useState(false)
   const modeRef = React.useRef<Mode>("scroll")
   const land = React.useRef<number | null>(null)
   const designs = React.useMemo(() => photos.map(({ id, width, height }) => ({ src: smallSrc(id), shape: width / height })), [photos])
@@ -144,6 +161,11 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   // The camera goes to the shop, and back when the words close.
   React.useEffect(() => worldRef.current?.visit(opened), [opened])
 
+  // With the hand put away, the ride along the page shows the front of every shop again. While driving the view stays as it was set.
+  React.useEffect(() => {
+    if (!hand && mode === "scroll") worldRef.current?.aim(null)
+  }, [hand, mode])
+
   // The page holds still while driving or looking up, then carries on from where the rickshaw is.
   React.useLayoutEffect(() => {
     if (mode === "scroll") {
@@ -176,6 +198,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       if (key === "enter" && near && !opened && !target?.closest("button, a")) setOpened(near)
       if (key === "escape" && !event.defaultPrevented) {
         if (opened) setOpened(null)
+        else if (hand) setHand(false)
         else if (modeRef.current !== "scroll") leave()
       }
       // At a shop, the arrows scroll the words.
@@ -206,9 +229,19 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       window.removeEventListener("blur", drop)
       drop()
     }
-  }, [near, opened, looking, leave])
+  }, [near, opened, looking, hand, leave])
 
   const onPlace = React.useCallback((name: string, stop: StopId) => setPlace({ name, stop }), [])
+  const reachedRef = React.useRef(new Set<StopId>())
+  React.useEffect(() => {
+    if (!fresh) return
+    const timer = window.setTimeout(() => setFresh(null), 3600)
+    return () => window.clearTimeout(timer)
+  }, [fresh])
+  const onAim = React.useCallback((round: number, up: number, zoom: number) => worldRef.current?.aim([round, up, zoom]), [])
+  const onTap = React.useCallback((clientX: number, clientY: number) => {
+    rootRef.current?.querySelector("canvas")?.dispatchEvent(new MouseEvent("click", { clientX, clientY }))
+  }, [])
   const nearRef = React.useRef<StopId | null>(null)
   const onVisit = React.useCallback((stop: StopId) => {
     if (nearRef.current === stop) setOpened(stop)
@@ -216,6 +249,11 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   const onNear = React.useCallback((stop: StopId | null) => {
     nearRef.current = stop
     setNear(stop)
+    if (stop && !reachedRef.current.has(stop)) {
+      reachedRef.current.add(stop)
+      setReached([...reachedRef.current])
+      setFresh(stop)
+    }
     // Driving off closes what was open.
     if (!stop) setOpened(null)
   }, [])
@@ -280,6 +318,14 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
             0%, 100% { transform: scale(1); box-shadow: 0 8px 20px -8px rgb(50 10 80 / 0.6), 0 0 0 0 rgb(255 255 255 / 0.85) }
             50% { transform: scale(1.09); background-color: #ffe78a; box-shadow: 0 8px 20px -8px rgb(50 10 80 / 0.6), 0 0 0 16px rgb(255 255 255 / 0) }
           }
+          .trip-check { animation: trip-check 3.6s both }
+          .trip-tick { stroke-dasharray: 1; animation: trip-tick 0.5s cubic-bezier(0.6, 0, 0.2, 1) 0.25s both }
+          @keyframes trip-tick { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+          @keyframes trip-check {
+            0% { opacity: 0; transform: translateY(-24px) scale(0.9); animation-timing-function: cubic-bezier(0.22, 1.3, 0.36, 1) }
+            16%, 90% { opacity: 1; transform: none }
+            100% { opacity: 0; transform: translateY(-14px) scale(0.97) }
+          }
           @keyframes trip-visit { from { opacity: 0; scale: 0.7; translate: 0 16px } }
         }
       `}</style>
@@ -308,6 +354,8 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
           </SceneBoundary>
         </div>
       )}
+
+      {can3D && shown && hand && !opened && !looking && <HandPane wheel={driving} onAim={onAim} onTap={onTap} />}
 
       <section
         id="top"
@@ -386,10 +434,40 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
           )}
         >
           {driving && light && <DriveStick onSteer={onSteer} />}
-          <div className="flex items-center justify-center gap-2">
-                <span role="status" className={cn("truncate rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-[#111216]", FLOAT)}>
-                  {place.name}
-                </span>
+          {hand && (
+            <div className={cn("trip-visit pointer-events-auto flex items-center rounded-full bg-white p-1 text-[14px] font-semibold text-[#111216]", FLOAT)}>
+              <p className="pr-2 pl-3.5 max-sm:hidden">Drag to turn the view</p>
+              {[
+                { name: "Closer", sign: "+", by: 0.8 },
+                { name: "Further", sign: "−", by: 1.25 },
+              ].map(({ name, sign, by }) => (
+                <button key={name} type="button" aria-label={name} onClick={() => onAim(0, 0, by)} className={cn(SOFT, "size-11 text-[22px] leading-none")}>
+                  {sign}
+                </button>
+              ))}
+              <button type="button" onClick={() => worldRef.current?.aim(null)} className={cn(SOFT, "min-h-11 px-4")}>
+                Reset
+              </button>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+                <div className={cn("flex min-h-11 items-center gap-3 rounded-full bg-white px-4 text-[14px] font-semibold text-[#111216] max-md:mx-8", FLOAT)}>
+                  <span role="status" className="truncate">
+                    {place.name}
+                  </span>
+                  <CheckpointRow points={CHECKPOINTS} done={reached} />
+                </div>
+                <span aria-hidden="true" className="h-0 basis-full md:hidden" />
+                <button
+                  type="button"
+                  aria-label="Move the view by hand"
+                  title="Move the view by hand"
+                  aria-pressed={hand}
+                  onClick={() => setHand(!hand)}
+                  className={cn(BUTTON, hand ? YELLOW : WHITE, "grid w-11 place-items-center p-0!")}
+                >
+                  <HandIcon />
+                </button>
                 <button type="button" onClick={() => worldRef.current?.honk()} className={cn(BUTTON, WHITE)}>
                   Honk
                 </button>
@@ -412,10 +490,12 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       {driving && !moved && !looking && (
         <p role="status" className={cn("pointer-events-none fixed top-4 left-1/2 z-20 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-white px-5 py-3 text-center text-[14.5px] font-semibold text-[#111216]", FLOAT)}>
           {light
-              ? "Push the stick to drive. Stop on a yellow ring to visit a shop."
-              : "Press the up arrow to go, left and right to turn, Backspace to stop. Stop on a yellow ring to visit a shop."}
+              ? "Push the stick to drive. Every yellow ring is a checkpoint."
+              : "Press the up arrow to go, left and right to turn, Backspace to stop. Every yellow ring is a checkpoint."}
         </p>
       )}
+
+      {can3D && <CheckpointNote points={CHECKPOINTS} done={reached} fresh={looking ? null : fresh} />}
 
       {radio && <RickshawRadio low={looking} side={opened ? FREE[opened] : "right"} onPlaying={onPlaying} onClose={() => setRadio(false)} />}
 

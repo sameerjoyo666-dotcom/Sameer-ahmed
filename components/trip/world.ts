@@ -78,6 +78,8 @@ export interface WorldHandle {
   press: (x: number, y: number) => void
   /** Goes round the building being looked at, and nearer to it. Gives back how near it is: 1 is the whole building. */
   orbit: (round: number, up: number, zoom: number) => number
+  /** Turns the view of the road by these angles and brings it nearer (below 1), or with null puts it back. */
+  aim: (by: [number, number, number] | null) => void
   /** Back to the road. */
   lookAway: () => void
   /** Keeps this element over the shop that can be visited. */
@@ -1148,20 +1150,28 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   root.add(keep(steam))
   // --- Driving: a ring on the road wherever there is something to open, and a pointer over the rickshaw ------------
   const guide = new THREE.Group()
-  guide.visible = false
   root.add(guide)
   const ringPaint = keep(new THREE.MeshBasicMaterial({ color: "#fff3b0", transparent: true, opacity: 0.85, depthWrite: false, fog: false }))
   const ringShape = keep(new THREE.RingGeometry(1.15, 1.45, 40).rotateX(-Math.PI / 2))
   const arrowShape = keep(new THREE.ConeGeometry(0.42, 0.8, 4).rotateX(Math.PI))
   const arrowPaint = keep(new THREE.MeshLambertMaterial({ color: BRIGHT.yellow, emissive: "#a35a00" }))
+  const donePaint = keep(new THREE.MeshBasicMaterial({ color: "#3ddc84", transparent: true, opacity: 0.9, depthWrite: false, fog: false }))
+  const tickLine = new THREE.Shape()
+  for (const [i, [tx, ty]] of [[-0.75, 0.05], [-0.5, 0.3], [-0.18, -0.02], [0.55, 0.72], [0.8, 0.46], [-0.18, -0.52]].entries()) tickLine[i ? "lineTo" : "moveTo"](tx, ty)
+  const tickShape = keep(new THREE.ExtrudeGeometry(tickLine, { depth: 0.2, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }).translate(0, 0, -0.1))
+  const tickPaint = keep(new THREE.MeshLambertMaterial({ color: "#2fc873", emissive: "#0c7a3e" }))
   const rings = STOPS.filter((id) => !["top", "city", "seaview"].includes(id)).map((id) => {
     const at = path.at(path.stopAt(stopOf(id), 0))
     const ring = new THREE.Mesh(ringShape, ringPaint)
     ring.position.set(at.x, 0.13, at.y)
     const arrow = new THREE.Mesh(arrowShape, arrowPaint)
     arrow.position.set(at.x, 4, at.y)
-    guide.add(ring, arrow)
-    return { id, ring, arrow }
+    // What stands there once it was reached.
+    const tick = new THREE.Mesh(tickShape, tickPaint)
+    tick.position.set(at.x, 4, at.y)
+    tick.visible = false
+    guide.add(ring, arrow, tick)
+    return { id, ring, arrow, tick, done: false, since: 0 }
   })
   // Seen through walls, so it is never lost behind a house.
   const pin = new THREE.Mesh(arrowShape, keep(new THREE.MeshBasicMaterial({ color: BRIGHT.red, depthTest: false, transparent: true, fog: false })))
@@ -1326,6 +1336,20 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   /** The building being looked at, from where, and where that view is going. */
   let watched: { mark: Landmark; centre: THREE.Vector3; wide: number; tall: number; at: [number, number, number]; to: [number, number, number]; ride?: boolean } | null = null
   let watching = false
+  /** The view of the road as it was turned by hand: round, up and how near, and where that is going. */
+  const hand = { at: [0, 0, 1], to: [0, 0, 1] }
+  const aim = (by: [number, number, number] | null) => {
+    const { at, to } = hand
+    if (!by) {
+      // The short way back.
+      at[0] -= Math.round(at[0] / (Math.PI * 2)) * Math.PI * 2
+      hand.to = [0, 0, 1]
+      return
+    }
+    to[0] += by[0]
+    to[1] = clamp(to[1] + by[1], 0.42 - PITCH, 1.35 - DRIVE_PITCH)
+    to[2] = clamp(to[2] * by[2], 0.4, 1.35)
+  }
   let gaze = 0
   const bounds = new THREE.Box3()
   const lookAt = (mark: Landmark) => {
@@ -1526,7 +1550,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     const power = stick.length()
     let around = 0
     if (power > 0.08) {
-      const aim = Math.atan2(-stick.y, stick.x)
+      // The stick is as seen on the screen, so it turns with the view.
+      const aim = Math.atan2(-stick.y, stick.x) + (pedal.going ? 0 : hand.at[0])
       around = Math.atan2(Math.sin(aim - turned), Math.cos(aim - turned))
       turned += clamp(around * 6, -3.8, 3.8) * delta
     }
@@ -1621,7 +1646,10 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     const tan = Math.tan((FOV * Math.PI) / 360)
     freed = reducedMotion ? +driving : damp(freed, +driving, 2.4, delta)
     const far = Math.max((narrow ? 17.5 : 32) / (2 * tan * aspect), 34) * (1 + freed * 0.08)
-    const [back, ahead] = [z - far * 0.75 - 14 - (gaze ? 16 : 0), z + far * 0.45 + 8 + (gaze ? 30 : 0)]
+    for (const i of [0, 1, 2]) hand.at[i] = reducedMotion ? hand.to[i] : damp(hand.at[i], hand.to[i], 9, delta)
+    // Turned by hand, other parts of the city come into view.
+    const turnedBy = Math.min(1, Math.abs(hand.at[0]) + Math.max(0, -hand.at[1]) * 2 + Math.max(0, hand.at[2] - 1) * 3)
+    const [back, ahead] = [z - far * 0.75 - 14 - (gaze ? 16 : turnedBy * 14), z + far * 0.45 + 8 + (gaze ? 30 : turnedBy * 30)]
 
     const moving = Math.abs(speed) > 0.2
     const start = !driving && window.scrollY < 30
@@ -1693,7 +1721,17 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       if (gap > 75) continue
       shop.load()
       const ring = rings.find(({ id }) => id === site.id)
-      if (ring && Math.hypot(ring.ring.position.x - x, ring.ring.position.z - z) < 4.5 && layout.stops.some((stop) => stop.id === site.id)) near = site.id
+      if (ring && Math.hypot(ring.ring.position.x - x, ring.ring.position.z - z) < 4.5 && layout.stops.some((stop) => stop.id === site.id)) {
+        near = site.id
+        if (shown && !ring.done) {
+          ring.done = true
+          ring.since = clock
+          ring.ring.material = donePaint
+          ring.arrow.visible = false
+          ring.tick.visible = true
+          squashSpeed += 3
+        }
+      }
     }
     if (near !== nearStop) onNear((nearStop = near))
     // It jumps up with a white line round it, until it is visited or left behind.
@@ -1724,15 +1762,25 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       steam.setMatrixAt(i, dummy.matrix)
     })
     steam.instanceMatrix.needsUpdate = true
-    guide.visible = driving
-    if (driving) {
-      pin.position.set(x, 3.5 + Math.sin(clock * 4) * 0.12, z)
-      const beat = 1 + Math.sin(clock * 3) * 0.08
-      for (const { ring, arrow } of rings) {
-        ring.scale.setScalar(beat)
-        arrow.position.y = 4 + Math.sin(clock * 3) * 0.2
-        arrow.rotation.y = clock * 1.6
-      }
+    pin.visible = driving
+    if (driving) pin.position.set(x, 3.5 + Math.sin(clock * 4) * 0.12, z)
+    const beat = reducedMotion ? 1 : 1 + Math.sin(clock * 3) * 0.08
+    for (const { ring, arrow, tick, done, since } of rings) {
+      ring.visible = ring.position.z > back && ring.position.z < ahead
+      arrow.visible = ring.visible && !done
+      tick.visible = ring.visible && done
+      if (!ring.visible) continue
+      ring.scale.setScalar(done ? 1 : beat)
+      if (reducedMotion) continue
+      arrow.position.y = 4 + Math.sin(clock * 3) * 0.2
+      arrow.rotation.y = clock * 1.6
+      if (!done) continue
+      // It springs up with one turn, then sways a little and stays easy to read.
+      const t = Math.min(1, (clock - since) / 0.9)
+      const spring = 1 - Math.exp(-6 * t) * Math.cos(t * 11)
+      tick.scale.setScalar(Math.max(0.01, t < 1 ? spring : 1) * 1.15)
+      tick.position.y = 4.1 + Math.sin(clock * 2) * 0.12
+      tick.rotation.y = hand.at[0] + (1 - t) ** 3 * Math.PI * 2 + Math.sin(clock * 1.3) * 0.3
     }
     const stopHere = STOPS[clamp(Math.floor(z / SIDE), 0, STOPS.length - 1)]
     const beneath = named.find((item) => Math.hypot(item.x - x, item.z - z) < item.r)?.name ?? NAMES[stopHere]
@@ -1817,6 +1865,11 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       focus.radius = wide / 2 + 5
       if (!watching && gaze === 0) watched = null
     }
+    // As it was turned by hand, except at a shop or a building.
+    const free = 1 - Math.max(there, gaze * gaze * (3 - 2 * gaze))
+    round += hand.at[0] * free
+    pitch += hand.at[1] * free
+    close *= lerp(1, hand.at[2], free)
     // It begins low and near the rickshaw, and rises with the city.
     const high = opened && intro < 1 ? THREE.MathUtils.smootherstep(intro, 0, 0.86) : 1
     close *= lerp(0.5, 1, high)
@@ -1853,8 +1906,9 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       const [px, py] = [((roof.x + 1) / 2) * width, ((1 - roof.y) / 2) * tall]
       pinned.style.transform = `translate(${clamp(px, 100, width - 100).toFixed(1)}px, ${clamp(py, 90, view - 150).toFixed(1)}px)`
     }
-    fog.near = far + 12
-    fog.far = far + 62
+    const beyond = Math.max(0, far * (hand.at[2] - 1))
+    fog.near = far + 12 + beyond
+    fog.far = far + 62 + beyond
     const centre = x - (shift * width * 0.215 * 2 * tan * far) / tall
     // The sun swings round with the road, so it always shines on the front of the shops.
     sun.position.set(centre - 27 * Math.cos((z / SIDE - 0.5) * Math.PI), 34, z - 5 + 25)
@@ -1920,5 +1974,5 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     kit.dispose()
     void audio?.close()
   }
-  return { open, isOpen: () => opened, isSettled: () => settled, step, setLayout, honk, wheel, dance, visit, look: lookFrom, point, press, orbit, lookAway, pinTo, outlined, focus, setMode, steer, scrollHere, dispose }
+  return { open, isOpen: () => opened, isSettled: () => settled, step, setLayout, honk, wheel, dance, visit, look: lookFrom, point, press, orbit, aim, lookAway, pinTo, outlined, focus, setMode, steer, scrollHere, dispose }
 }
