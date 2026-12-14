@@ -4,13 +4,15 @@ import * as React from "react"
 
 interface LookAroundProps {
   light: boolean
+  /** It is the rickshaw that is looked into: scrolling down leaves at once. */
+  riding: boolean
   /** Turns the view by these angles in radians, and brings it nearer: below 1 is closer. Gives back how near it is now, 1 being the whole building. */
   onOrbit: (round: number, up: number, zoom: number) => number
   onClose: () => void
 }
 
 /** Over the page while a building is looked at: drag to go round it, press a side to go there, scroll down to leave. */
-export function LookAround({ light, onOrbit, onClose }: LookAroundProps) {
+export function LookAround({ light, riding, onOrbit, onClose }: LookAroundProps) {
   const paneRef = React.useRef<HTMLDivElement | null>(null)
   const exitRef = React.useRef<HTMLButtonElement | null>(null)
   const held = React.useRef(new Map<number, { x: number; y: number }>())
@@ -31,13 +33,13 @@ export function LookAround({ light, onOrbit, onClose }: LookAroundProps) {
       last = now
       const by = Math.max(-160, Math.min(160, event.deltaY * (event.deltaMode === 1 ? 33 : 1)))
       const before = onOrbit(0, 0, 1)
-      if (by > 0 && before > 0.99) {
+      if (by > 0 && (riding || before > 0.99)) {
         if (fresh) onClose()
       } else onOrbit(0, 0, Math.exp(by * 0.002))
     }
     pane.addEventListener("wheel", onWheel, { passive: false })
     return () => pane.removeEventListener("wheel", onWheel)
-  }, [onOrbit, onClose])
+  }, [riding, onOrbit, onClose])
 
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -82,7 +84,7 @@ export function LookAround({ light, onOrbit, onClose }: LookAroundProps) {
   }
 
   return (
-    <section aria-label="Look around the building" className="fixed inset-0 z-30">
+    <section aria-label={riding ? "Look around the rickshaw" : "Look around the building"} className="fixed inset-0 z-30">
       <div
         ref={paneRef}
         onPointerDown={(event) => {
@@ -108,7 +110,7 @@ export function LookAround({ light, onOrbit, onClose }: LookAroundProps) {
         Exit
       </button>
       <p className="pointer-events-none absolute bottom-[max(18px,env(safe-area-inset-bottom))] left-1/2 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-white px-5 py-3 text-center text-[14px] font-semibold text-[#111216] shadow-[0_8px_20px_-8px_rgb(50_10_80/0.6)]">
-        {light ? "Drag to look around. Pinch to zoom." : "Drag, or click a side, to look around. Scroll up to zoom, down to exit."}
+        {riding && !light ? "Drag to look around. Scroll up to get closer, down to exit." : light ? "Drag to look around. Pinch to zoom." : "Drag, or click a side, to look around. Scroll up to zoom, down to exit."}
       </p>
     </section>
   )

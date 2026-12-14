@@ -1,11 +1,11 @@
 import * as THREE from "three"
 import { playHorn } from "@/components/trip/horn"
 import { createKarachi } from "@/components/trip/karachi"
-import { createKit } from "@/components/trip/kit"
+import { createKit, type Part } from "@/components/trip/kit"
 import { createLandmarks } from "@/components/trip/landmarks"
 import { letterGeometry } from "@/components/trip/letters"
 import { createProps } from "@/components/trip/props"
-import { createRickshaw } from "@/components/trip/rickshaw"
+import { createRickshaw, WHEEL } from "@/components/trip/rickshaw"
 import type { Design } from "@/components/trip/design-board"
 import type { FocusSpot, Outlined } from "@/components/trip/focus"
 import { createModels } from "@/components/trip/models"
@@ -61,7 +61,13 @@ export interface PageLayout {
 }
 
 export interface WorldHandle {
+  /** Lets the city come up, once everything has arrived. */
+  open: () => void
   honk: () => void
+  /** Drives like a car: on and off, and -1 or 1 to turn left or right. */
+  wheel: (going: boolean, turn: number) => void
+  /** While music plays, the rickshaw dances to it. */
+  dance: (on: boolean) => void
   setMode: (mode: Mode) => void
   /** Goes up to the shop at this stop, or back to the road. */
   visit: (stop: StopId | null) => void
@@ -100,6 +106,12 @@ interface WorldOptions {
   onDesign: (photo: number) => void
   /** A building was pressed, and the camera goes up to it. */
   onLook: () => void
+  /** The rickshaw was tapped, and is being looked into. */
+  onRide: () => void
+  /** How much of what is needed at first has arrived, from 0 to 1. */
+  onLoad: (done: number) => void
+  /** The city is up, after it was opened. */
+  onShown: () => void
 }
 
 const NAMES: Record<StopId, string> = {
@@ -142,17 +154,40 @@ const LAST = STOPS.length * SIDE
 /** The middle of the road on a straight, before the corners are rounded. */
 const corner = (i: number) => new THREE.Vector2(((i % 2) + 2) % 2 ? SWING : -SWING, i * SIDE)
 
+/** Teen Talwar stands in the middle of a roundabout, at the bend after the skills. */
+const ROUND = { bend: 5, r: 5.6, at: corner(5).add(new THREE.Vector2(-1.5, 0)) }
+
 /** The road as evenly spaced points, with soft corners. */
 function layRoad() {
   const rough: THREE.Vector2[] = []
   const DOTS = 80
   for (let i = -1; i < STOPS.length; i += 1) for (let k = 0; k < DOTS; k += 1) rough.push(corner(i).lerp(corner(i + 1), k / DOTS))
   const reach = 9
-  const points = rough.map((_, i) => {
+  const soft = rough.map((_, i) => {
     const sum = new THREE.Vector2()
     for (let k = -reach; k <= reach; k += 1) sum.add(rough[clamp(i + k, 0, rough.length - 1)])
     return sum.multiplyScalar(1 / (reach * 2 + 1))
   })
+  // Once round the swords on the way: in at one side, and clockwise to the other, as traffic goes here.
+  const bend = (ROUND.bend + 1) * DOTS
+  let [enter, exit] = [bend, bend]
+  while (soft[enter].distanceTo(ROUND.at) < ROUND.r) enter -= 1
+  while (soft[exit].distanceTo(ROUND.at) < ROUND.r) exit += 1
+  const angle = (p: THREE.Vector2) => Math.atan2(p.y - ROUND.at.y, p.x - ROUND.at.x)
+  const [from, to] = [angle(soft[enter]), angle(soft[exit])]
+  const turns = Math.round(((to - from) * ROUND.r) / (SEG / DOTS))
+  const arc = Array.from({ length: turns - 1 }, (_, i) => {
+    const a = lerp(from, to, (i + 1) / turns)
+    return new THREE.Vector2(Math.cos(a), Math.sin(a)).multiplyScalar(ROUND.r).add(ROUND.at)
+  })
+  const points = [...soft.slice(0, enter + 1), ...arc, ...soft.slice(exit)]
+  const longer = enter + arc.length + 1 - exit
+  // Soft where it joins.
+  for (let pass = 0; pass < 3; pass += 1)
+    for (const joint of [enter, exit + longer])
+      for (let i = joint - 4; i <= joint + 4; i += 1) points[i] = points[i].clone().multiplyScalar(2).add(points[i - 1]).add(points[i + 1]).multiplyScalar(0.25)
+  /** Where a point of the plain zigzag has gone. */
+  const moved = (i: number) => (i <= enter ? i : Math.max(enter, i + longer))
   const far = [0]
   for (let i = 1; i < points.length; i += 1) far.push(far[i - 1] + points[i].distanceTo(points[i - 1]))
   const at = (s: number, out = new THREE.Vector2()) => {
@@ -165,7 +200,7 @@ function layRoad() {
     }
     return out.copy(points[low]).lerp(points[high], clamp((s - far[low]) / (far[high] - far[low]), 0, 1))
   }
-  return { points, at, length: far[far.length - 1], stopAt: (stop: number, along: number) => far[Math.round(clamp((stop + 1.5 + along) * DOTS, 0, far.length - 1))] }
+  return { points, at, length: far[far.length - 1], stopAt: (stop: number, along: number) => far[clamp(moved(Math.round((stop + 1.5 + along) * DOTS)), 0, far.length - 1)] }
 }
 
 interface Loose {
@@ -201,7 +236,7 @@ interface Landmark {
   tap?: () => void
 }
 
-export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFont, designs, onVisit, onPlace, onNear, onDesign, onLook }: WorldOptions) {
+export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFont, designs, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown }: WorldOptions) {
   const kit = createKit(light)
   const { keep, paint, picture, ball, colored } = kit
   const root = new THREE.Group()
@@ -247,8 +282,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   // --- Land: an island with the sea all round -------------------------------
   /** Sea View: the coast comes up to the bend in the road, with sand down to the water. */
   const BEACH = stopOf("seaview") * SIDE
-  const beachAt = (z: number) => Math.exp(-(((z - BEACH) / 13) ** 2))
-  const westAt = (z: number) => -SWING - 9 + 4.6 * beachAt(z) - Math.sin(z * 0.16) * 1.6 - Math.sin(z * 0.43 + 1) * 0.7 + Math.cos((z / SIDE) * Math.PI) * 1.5
+  const beachAt = (z: number) => Math.exp(-(((z - BEACH) / 17) ** 2))
+  const westAt = (z: number) => -SWING - 9 + 0.6 * beachAt(z) - Math.sin(z * 0.16) * 1.6 - Math.sin(z * 0.43 + 1) * 0.7 + Math.cos((z / SIDE) * Math.PI) * 1.5
   const eastAt = (z: number) => SWING + 9 + Math.sin(z * 0.19 + 2) * 1.6 + Math.sin(z * 0.47) * 0.7 + Math.cos((z / SIDE) * Math.PI) * 1.5
 
   const points: number[] = []
@@ -311,10 +346,10 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   finish(keep(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })))
   // The beach.
   /** Height of the sand, this far inland from the old edge of the land. */
-  const sandAt = (inland: number) => (inland > 0.4 ? 0.035 : lerp(0.035, SEA - 0.35, (0.4 - inland) / 4.8))
-  const SHORE = [3.4, 0.4, -0.8, -2, -3.2, -4.4]
+  const sandAt = (inland: number) => (inland > -0.3 ? 0.035 : lerp(0.035, SEA - 0.35, (-0.3 - inland) / 4.1))
+  const SHORE = [8, 5.6, -0.3, -0.8, -2, -3.2, -4.4]
   const wide = (z: number) => clamp(beachAt(z) * 1.5 - 0.12, 0, 1)
-  for (let z = BEACH - 19; z < BEACH + 19; z += 1)
+  for (let z = BEACH - 25; z < BEACH + 25; z += 1)
     for (let k = 0; k < SHORE.length - 1; k += 1) {
       const at = (j: number, zz: number): P3 => [westAt(zz) + SHORE[j] * wide(zz), sandAt(SHORE[j]), zz]
       quad(at(k + 1, z), at(k + 1, z + 1), at(k, z), at(k, z + 1))
@@ -331,9 +366,9 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     kit,
     light,
     SEA,
-    `float beach = exp(-pow((p.y - ${glsl(BEACH)}) / 13.0, 2.0));
+    `float beach = exp(-pow((p.y - ${glsl(BEACH)}) / 17.0, 2.0));
      float swing = cos(p.y / ${glsl(SIDE)} * 3.14159265) * 1.5;
-     float west = ${glsl(-SWING - 9)} + 4.6 * beach - sin(p.y * 0.16) * 1.6 - sin(p.y * 0.43 + 1.0) * 0.7 + swing - 3.3 * clamp(beach * 1.5 - 0.12, 0.0, 1.0);
+     float west = ${glsl(-SWING - 9)} + 0.6 * beach - sin(p.y * 0.16) * 1.6 - sin(p.y * 0.43 + 1.0) * 0.7 + swing - 3.3 * clamp(beach * 1.5 - 0.12, 0.0, 1.0);
      float east = ${glsl(SWING + 9)} + sin(p.y * 0.19 + 2.0) * 1.6 + sin(p.y * 0.47) * 0.7 + swing;
      return max(max(west - p.x, p.x - east), p.y - ${glsl(END)});`
   )
@@ -341,7 +376,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
 
   // --- The road, paved --------------------------------------------
   /** The surface of the "Realistic Road" model, laid along this road. */
-  const asphalt = keep(new THREE.TextureLoader().load("/trip/road.webp"))
+  const asphalt = keep(new THREE.TextureLoader(kit.loads).load("/trip/road.webp"))
   asphalt.colorSpace = THREE.SRGBColorSpace
   asphalt.wrapT = THREE.RepeatWrapping
   asphalt.anisotropy = light ? 4 : 12
@@ -368,6 +403,15 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       moodAt(at.y, "ground", tint).lerp(pale, 0.75)
       strip(-ROAD - 0.22, ROAD + 0.22, 0.025, tint, 0.9)
       strip(-ROAD, ROAD, 0.05, tint, 1.35)
+  }
+  // The rest of the ring, which the rickshaw does not use.
+  for (let i = 0; i < 14; i += 1) {
+    const [a, b] = [i, i + 1].map((k) => lerp(0.68, 1.32, k / 14) * Math.PI)
+    const at = (angle: number, off: number): P3 => [ROUND.at.x + Math.cos(angle) * (ROUND.r + off), 0.046, ROUND.at.y + Math.sin(angle) * (ROUND.r + off)]
+    quad(at(a, ROAD), at(a, -ROAD), at(b, ROAD), at(b, -ROAD))
+    for (const [angle, off] of [[a, ROAD], [a, -ROAD], [b, ROAD], [b, ROAD], [a, -ROAD], [b, -ROAD]]) uvs.push((off / ROAD + 1) / 2, (angle * ROUND.r) / 7)
+    moodAt(ROUND.at.y, "ground", tint).lerp(pale, 0.75)
+    pushColor(tint, 6, 1.35)
   }
   const paving = finish(keep(new THREE.MeshLambertMaterial({ vertexColors: true, map: asphalt, side: THREE.DoubleSide })), true)
   paving.geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2))
@@ -412,32 +456,64 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     return put(object, at.x, at.z, at.turn + spin, r, scale, y, floats)
   }
 
-  /** Where the rickshaw waits, with the name standing in front of it. */
+  /** Where the rickshaw waits, with the name standing large behind it, like a sign. On a phone the words are there, so it stands in front. */
   const HOME = path.stopAt(0, -0.12)
-  const namePlace = (row: number) => path.at(HOME + 5.6 + row * 3.5).clone().add(new THREE.Vector2(-2.9 - row * 1.5, 0))
-  for (const row of [0, 1]) for (const x of [-3.2, 0, 3.2]) taken.push({ x: namePlace(row).x + x, z: namePlace(row).y, r: 1.5 })
+  const namePlace = (row: number) => light ? path.at(HOME + 5.6 + row * 3.5).clone().add(new THREE.Vector2(-2.4 - row * 1.5, 0)) : path.at(HOME).clone().add(new THREE.Vector2(1.6, -9.9 + row * 4.9))
+  for (const row of [0, 1]) for (const x of [-4.4, 0, 4.4]) taken.push({ x: namePlace(row).x + x, z: namePlace(row).y, r: 1.5 })
   // Keep the view of it, and its sunlight, clear.
-  for (const [x, z, r] of [[-4.5, 4, 4], [1, 6, 4], [5, 8, 3]]) taken.push({ x: namePlace(0).x + x, z: namePlace(0).y + z, r })
+  for (const [x, z, r] of [[-4, 4, 3.4], [0, 4, 3.4], [4, 4, 3.4], [6, 8, 3], [0, 10, 3]]) taken.push({ x: namePlace(0).x + x, z: namePlace(0).y + z, r })
   const karachi = createKarachi(kit, urduFont)
   const landmark = (name: string, object: THREE.Object3D, stop: StopId, along: number, off: number, r: number, scale: number, spin = 0) => {
     beside(object, stop, along, off, r, scale, spin)
     named.push({ name, x: object.position.x, z: object.position.z, r: r + 7 })
   }
-  landmark("Mazar-e-Quaid", marks.mazar(), "top", 0.27, 8.4, 5.2, 1.2)
-  landmark("Merewether Tower", karachi.tower(), "city", -0.17, 5.6, 2.2, 1)
-  landmark("Habib Bank Plaza", karachi.plaza(), "city", 0.13, 6.4, 2.2, 0.62)
-  landmark("Teen Talwar", karachi.swords(), "seaview", -0.02, 5.4, 2.5, 1)
+  // The Mazar, in a garden of its own well away from the road.
+  const GARDEN = { x: -13.6, z: 31, wide: 11, long: 13.5 }
+  {
+    const { x, z, wide, long } = GARDEN
+    taken.push({ x, z: z - 3, r: 10.5 }, { x, z: z + 8, r: 8.5 })
+    solids.push({ x, z: z - 4.2, r: 6 })
+    named.push({ name: "Mazar-e-Quaid", x: x + 10, z: z - 6, r: 13 })
+    // Green in the middle, and the colour of the land at the edge.
+    const green = new THREE.Color("#a9b36e")
+    const rim = new THREE.Color()
+    const ringAt = (k: number, i: number): P3 => [x + Math.cos((i / 48) * Math.PI * 2) * wide * k, 0.02, z + Math.sin((i / 48) * Math.PI * 2) * long * k]
+    const STEPS = [0, 0.72, 0.9, 1]
+    for (let k = 0; k < 3; k += 1)
+      for (let i = 0; i < 48; i += 1) {
+        const corners = [ringAt(STEPS[k], i + 1), ringAt(STEPS[k + 1], i + 1), ringAt(STEPS[k], i), ringAt(STEPS[k + 1], i)]
+        quad(corners[0], corners[1], corners[2], corners[3])
+        for (const j of [0, 1, 2, 2, 1, 3]) {
+          const [px, , pz] = corners[j]
+          const out = STEPS[j % 2 ? k + 1 : k]
+          pushColor(rim.copy(green).lerp(moodAt(pz, "ground", tint), THREE.MathUtils.smoothstep(out, 0.7, 1)), 1, patches(px, pz))
+        }
+      }
+    finish(colored, true)
+  }
+  landmark("Habib Bank Plaza", karachi.plaza(), "city", 0.06, 6.8, 2.2, 0.62)
+  {
+    // The island: a kerb, grass, and flowers round the swords.
+    const { at, r: round } = ROUND
+    const island = round - ROAD - 0.1
+    const disc = (r: number, y: number, h: number, color: string): Part => [kit.tube, color, [at.x, y, at.y], [r, h, r]]
+    const mound = kit.mesh(kit.join([disc(island, 0.1, 0.2, "#e9e2d4"), disc(island - 0.25, 0.14, 0.2, "#93a35c")], false))
+    root.add(mound)
+    taken.push({ x: at.x, z: at.y, r: round + ROAD })
+    solids.push({ x: at.x, z: at.y, r: island - 0.5 })
+    named.push({ name: "Teen Talwar", x: at.x, z: at.y, r: 13 })
+  }
   {
     const shore = (object: THREE.Object3D, dz: number, inland: number, turn: number, r: number, scale = 1) => {
       const z = BEACH + dz
       put(object, westAt(z) + inland, z, turn, r, scale, sandAt(inland))
     }
-    for (let dz = -12; dz <= 12; dz += 3) taken.push({ x: westAt(BEACH + dz) + 1.4, z: BEACH + dz, r: 2.6 })
-    shore(karachi.seaSign(), -7.5, 2.6, 0.1, 1.6)
-    shore(karachi.umbrella("#b25a45"), 0.4, -0.3, 0.9, 0.8)
-    shore(karachi.umbrella("#4d6a78"), 6.4, -0.5, 0.7, 0.8)
-    shore(karachi.umbrella("#d3a15f"), -5.6, -1.2, 1.1, 0.8)
-    shore(karachi.cart(), 8.6, 2, 0.2, 1)
+    for (let dz = -18; dz <= 18; dz += 3) for (const inland of [1.4, 5]) taken.push({ x: westAt(BEACH + dz) + inland, z: BEACH + dz, r: 2.6 })
+    shore(karachi.seaSign(), -7.5, 5.4, 0.1, 1.6)
+    shore(karachi.umbrella("#b25a45"), -1.5, 0.6, 0.9, 0.8)
+    shore(karachi.umbrella("#d3a15f"), -12.6, 0.8, 1.1, 0.8)
+    shore(karachi.umbrella("#4d6a78"), 13.6, 0.6, 0.7, 0.8)
+    shore(karachi.cart(), 8.6, 4.4, 0.2, 1)
     named.push({ name: "Sea View", x: westAt(BEACH) + 2, z: BEACH, r: 12 })
   }
   // --- One shop at every stop --------------------------------------------------------------------
@@ -468,7 +544,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       taken.push({ x: at.x, z: at.z, r: 5 })
     }
     // Nothing tall between the shop and the viewer, and open ground on both sides.
-    for (const [along, off, r] of [[0, -6, 4], [0, -12, 4], [-0.12, -8, 3], [0.12, -8, 3], [-0.17, 8, 3.4], [0.17, 8, 3.4], [-0.13, 4.2, 2.4], [0.13, 4.2, 2.4]]) {
+    for (const [along, off, r] of [[0, -6, 4], [-0.12, -8, 3], [0.12, -8, 3], [-0.17, 8, 3.4], [0.17, 8, 3.4], [-0.13, 4.2, 2.4], [0.13, 4.2, 2.4]]) {
       const clear = place(stop, along, off)
       taken.push({ x: clear.x, z: clear.z, r })
     }
@@ -476,8 +552,6 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   })
   beside(marks.charpai("#4d6a78"), "dhaba", -0.2, 4.4, 1.3, 1.15, 0.5)
   beside(marks.charpai("#a5604c"), "dhaba", -0.28, 5.2, 1.3, 1.15, -0.4)
-  for (const [i, [out, dz, turn]] of ([[8.5, 10, 1.9], [12, 19, 1.4]] as const).entries())
-    put(marks.boat(["#a5523f", "#4f7a70"][i], ["#fff8e6", "#ecd9ae"][i]), westAt(BEACH + dz) - out, BEACH + dz, turn, 0, 1.05, SEA + 0.15, true)
   // Everything else from the downloads, each where it belongs. It comes in on the way there.
   const props = createProps(fetchModel)
   /** Beside the road, facing it, or with a turn of its own. */
@@ -498,13 +572,19 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   }
   const propAt = (file: string, x: number, z: number, turn: number, r: number, scale = 1, y = 0, floats = false) => props.add(file, put(new THREE.Group(), x, z, turn, r, scale, y, floats).object)
 
+  propAt("mazar", GARDEN.x, GARDEN.z, 0, 0)
+  propAt("talwar", ROUND.at.x, ROUND.at.y, 0.3, 0, 1.02, 0.2)
+  named.push({ name: "Merewether Tower", ...place(stopOf("contact"), -0.34, 9.4), r: 15 })
+  // An election board, at the bend after it.
+  propAt("billboard", 20.6, 31, -0.35, 1.2)
+
   const sheep = ([[-0.3, 4], [-0.2, 6.6], [-0.15, 3.6], [0.16, 6.2], [0.19, 3.7], [0.3, 6.6], [-0.13, -4], [0.07, -4.2], [0.17, -6.2]] as const).map(([along, off], i) => {
     const mark = beside(new THREE.Group(), "valley", along, off, 1.1, 0.72, i * 2.4)
     props.add("ram", mark.object)
     return mark
   })
   // The one horse, on the beach.
-  propAt("horse", westAt(BEACH + 3.2) - 1.5, BEACH + 3.2, 0.7, 1, 0.9, sandAt(-1.5))
+  propAt("horse", westAt(BEACH - 4.6) + 0.2, BEACH - 4.6, 0.7, 1, 0.9, sandAt(0.2))
   // Smaller ones at the side of the road, never on it.
   for (const [file, stop, along, off, spin] of [
     ["dog", "top", 0.14, 2.7, 0.4], ["dog", "store", -0.24, 2.8, 0.6], ["dog", "contact", -0.07, 2.9, 0.2],
@@ -535,8 +615,6 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   })
 
   // Saddar: small shops, a tall house, an old wall, a street lamp with a sign.
-  prop("townhouse", "city", -0.05, 8.8, 4)
-  hang(prop("kirana", "city", -0.36, 5.6, 3.4), [["u_udhar", 1.9, 1.5, 2.1]])
   prop("dustbin", "city", -0.275, 4.6, 0.7)
   hang(prop("facade", "city", 0.34, 8.6, 5), [["u_dawa", -4.6, 1.1, 0.85], ["u_thook", -1.9, 1.4, 0.85], ["u_ishtihar", 1.2, 1.5, 0.85], ["u_kachra", 4.3, 1.3, 0.85]])
   prop("sheets", "city", -0.46, 5.2, 1.6, 1, 0.3)
@@ -545,7 +623,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   prop("rubbish", "city", 0.215, 7.4, 1.1, 0.8)
   prop("busstop", "city", -0.06, -4.4, 2.8)
   prop("hydrant", "city", 0.06, 2.8, 0.4)
-  // Sea View: a kiosk with barrels, a row of posts along the sand, a ship off the beach.
+  // Sea View: a kiosk with barrels, a ship off the beach.
   hang(prop("kiosk", "seaview", -0.3, 5, 2.6), [["u_gari", 0, 0.35, 1.45, 0.8]])
   // The fair: swings here, the big wheel further on.
   prop("carousel", "seaview", 0.24, 10.6, 2.3)
@@ -555,7 +633,9 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   prop("bags", "seaview", -0.11, 3.2, 0.5, 0.75)
   prop("barrel", "seaview", -0.23, 4.6, 0.6)
   prop("barrel", "seaview", -0.215, 5.8, 0.6, 1, 1)
-  for (let dz = -11.6; dz <= 13; dz += 2.2) if (Math.abs(dz + 7.5) > 1.2 && Math.abs(dz - 8.6) > 1.2) propAt("post", westAt(BEACH + dz) + 1.5, BEACH + dz, 1.5, 0, 0.36)
+  // At the back of the sand, which is left open.
+  for (const [file, dz, inland, turn, scale] of [["tent3", 18.5, 4.4, 1.3, 0.72], ["bench", 3.4, 4.2, 1.5, 1], ["hotdog", -18.5, 5, 1.2, 0.9]] as const)
+    propAt(file, westAt(BEACH + dz) + inland, BEACH + dz, turn, 0, scale, sandAt(inland))
   propAt("ship", westAt(BEACH - 5) - 11, BEACH - 5, 1.15, 0, 0.95, SEA - 1.7, true)
   // A house on stilts, where the road comes near the water again.
   {
@@ -564,15 +644,14 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     propAt("stilts", westAt(bend + 2) - 7.5, bend + 2, 0, 0, 1, SEA - 1.4)
   }
   // The bazaar: the town hall, and a stall with fruit.
-  prop("cityhall", "bazaar", 0.4, 9.4, 4.6)
   prop("stall", "bazaar", -0.3, 5.2, 2)
   // The dry land: a drum where people sit, and a cart.
   prop("djembe", "dhaba", -0.24, 3.7, 0.5)
   prop("cart1", "store", 0.22, 5, 1.3, 1, 0.8)
-  prop("tent3", "dhaba", 0.36, 8.4, 3)
+  prop("tent3", "dhaba", -0.04, -9, 3, 1, Math.PI)
   prop("shelter", "dhaba", 0.12, -4.2, 2.2, 1, Math.PI)
   prop("sheets", "dhaba", -0.42, 5.4, 1.6, 0.9, 1)
-  prop("oldhouse2", "store", 0.4, 8.6, 3.2)
+  prop("mill", "store", 0.02, -8.6, 2.6, 1, 0.5)
   // Road works, off the road, on the way into the valley.
   {
     const { x, z } = place(stopOf("valley"), -0.36, -5.4)
@@ -587,8 +666,6 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     prop("stop", "valley", -0.42, -(ROAD + 0.75), 0.4, 1.1, Math.PI + 0.5)
   }
   // The valley: a tent, a house behind its gate, blossom and a small shrine by the tea house.
-  prop("oldhouse2", "valley", 0.36, 8.6, 4.4)
-  prop("oldhouse", "valley", -0.36, 8.8, 3.2)
   prop("gatepost", "valley", 0.31, 4, 0.5, 0.42)
   prop("gatepost", "valley", 0.41, 4, 0.5, 0.42)
   {
@@ -600,15 +677,12 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   prop("root", "valley", 0.12, -5.6, 1.1)
   prop("cart2", "valley", 0.265, 5.6, 1.5, 1, 1.2)
   if (!light) prop("cow", "valley", 0.24, -6.5, 2)
-  prop("cabin", "mountains", 0.34, 6, 2.4)
-  prop("snowhouse", "mountains", -0.34, 8.4, 3.2)
   prop("well", "mountains", -0.22, 4.4, 1.1)
   prop("well2", "mountains", 0.44, 4.4, 1.1)
   // At the end: coffee, and a box for letters.
   prop("coffeecart", "contact", 0.21, 5.2, 2)
   prop("bench", "contact", -0.17, 3.3, 1.1)
   prop("postbox", "contact", 0.14, 3.4, 0.6)
-  prop("jhouse", "contact", 0.4, 8.8, 4.2)
 
   // Fish well away from the beach, going round slowly with only their backs out of the water.
   const shoal = ([[13.5, 2.5, 1.5, 0], [15.5, 4, 1.8, 2.4], [12.5, 3.6, 1.1, 4.2], [17, 1.5, 1.6, 1.3], [11, 1.2, 1.1, 5.4]] as const).map(([out, dz, round, late]) => {
@@ -657,11 +731,11 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     }
     return { box, air, load }
   })
-  const { rickshaw, cab, wheels, tassels, crownPaint } = createRickshaw(kit)
+  const { rickshaw, cab, wheels, crownPaint } = createRickshaw(kit, fetchModel, light)
   root.add(rickshaw)
   rickshaw.userData.honk = true
   const truck = createTruck(kit, crownPaint, urduFont)
-  beside(truck, "contact", -0.3, 5.6, 4.2)
+  beside(truck, "contact", 0.36, -5.6, 4.2)
 
   // Open ground for the fair, so its wheel shows from the road.
   for (const [along, off, r] of [[0.37, 10.4, 5], [0.37, 4.5, 3.4], [0.28, 5, 3], [0.46, 5, 3], [0.2, 5.5, 3]]) {
@@ -671,35 +745,48 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   // --- Rows of buildings behind the road ----------------------------------------------------------------
   const roomFor = (x: number, z: number, r: number, height: number) =>
     onLand(x, z, r + 0.4) && !nearRoad(x, z, r + ROAD + 0.5) && !hides(x, z, r, height) && !taken.some((other) => Math.hypot(other.x - x, other.z - z) < other.r + r)
-  const CROWDED: Partial<Record<StopId, number>> = { top: 2, city: 2, seaview: 1, bazaar: 2, contact: 1 }
-  /** The buildings of the model, and how tall each one is. */
-  const BUILDINGS: [string, number][] = [["corner", 7.5], ["tall", 6.4], ["low", 4.8], ["side", 7.4], ["plain", 6.3]]
+  /** The model with the houses of Saddar, which are drawn many at a time, and how tall each one is. */
+  const SADDAR: Record<string, number> = { corner: 7.5, tall: 6.4, low: 4.8, side: 7.4, plain: 6.3 }
   const solidBox = keep(new THREE.BoxGeometry(1, 1, 1))
   const built: { kind: string; at: THREE.Matrix4; z: number }[] = []
-  STOPS.forEach((id, stop) => {
-    const rows = CROWDED[id] ?? 0
-    for (const back of [1, -1])
-      for (let row = 0; row < rows; row += 1)
-        for (let d = -0.56; d < 0.56; d += 0.145) {
-          // Open ground here and there, and only a few low ones between the road and the viewer.
-          if (random() < (back < 0 ? 0.72 : 0.16)) continue
-          // Never the same one twice in a row.
-          const others = BUILDINGS.filter(([name]) => name !== built[built.length - 1]?.kind)
-          const [kind, height] = back < 0 ? BUILDINGS[2] : others[Math.floor(random() * others.length)]
-          const at = place(stop, d + (row % 2) * 0.07, back * (6.6 + row * 6.8))
-          if (!roomFor(at.x, at.z, 2.45, height)) continue
-          const mark = put(new THREE.Group(), at.x, at.z, at.turn + (random() - 0.5) * 0.08, 2.45)
-          // Not drawn: it is what the pointer feels, since the buildings are drawn many at a time.
-          const body = new THREE.Mesh(solidBox)
-          body.visible = false
-          body.scale.set(4, height, 4)
-          body.position.y = height / 2
-          mark.object.add(body)
-          mark.object.updateMatrix()
-          built.push({ kind, at: mark.object.matrix.clone(), z: at.z })
+  /** Two on each side of every stretch of road, in line with each other: first behind the road, then in front of it. */
+  const HOUSES: Record<StopId, [(string | null)[], (string | null)[]]> = {
+    top: [["plain", "corner"], [null, null]],
+    // The towers and the fair are here too.
+    city: [["townhouse", null], ["corner", "side"]],
+    seaview: [[null, null], ["low", "tall"]],
+    bazaar: [["kirana", "cityhall"], ["plain", "corner"]],
+    dhaba: [["mudbrick", "low"], ["side", "mudbrick"]],
+    store: [["mudbrick", "saloon"], ["tall", "low"]],
+    valley: [["oldhouse", "oldhouse2"], ["oldhouse2", "oldhouse"]],
+    mountains: [["snowhouse", "cabin"], ["cabin", "snowhouse"]],
+    contact: [["clocktower", "jhouse"], ["corner", "plain"]],
+  }
+  STOPS.forEach((id, stop) =>
+    HOUSES[id].forEach((pair, front) =>
+      pair.forEach((kind, i) => {
+        if (!kind) return
+        // Far enough in front of the road not to hide it.
+        const at = place(stop, front ? (i ? -0.2 : -0.44) : i ? 0.34 : -0.34, front ? -9.8 : 9.4)
+        const height = SADDAR[kind]
+        // Its front is always on the side that is seen.
+        const mark = put(new THREE.Group(), at.x, at.z, at.turn + (front ? Math.PI : 0), height ? 2.8 : 3.8)
+        if (!height) {
+          props.add(kind, mark.object)
+          if (kind === "kirana") hang(mark.object, [["u_udhar", 1.9, 1.5, 2.1]])
+          return
         }
-  })
-
+        // Not drawn: it is what the pointer feels, since the buildings are drawn many at a time.
+        const body = new THREE.Mesh(solidBox)
+        body.visible = false
+        body.scale.set(4, height, 4)
+        body.position.y = height / 2
+        mark.object.add(body)
+        mark.object.updateMatrix()
+        built.push({ kind, at: mark.object.matrix.clone(), z: at.z })
+      })
+    )
+  )
   // --- The fair, the signs on the walls ------------------------------------------------------------------
   const fair = (() => {
     const { object } = beside(new THREE.Group(), "seaview", 0.37, 10.4, 4.6)
@@ -743,6 +830,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   const lampSpots: { at: THREE.Vector3; share: number }[] = []
   STOPS.forEach((id, stop) => {
     for (const [along, side] of [[-0.3, 1], [-0.1, -1], [0.12, 1], [0.32, -1]]) {
+      // Nothing in front of the rickshaw where it starts.
+      if (id === "top" && along === -0.1) continue
       // Not in front of a shop.
       if (Math.abs(along) < 0.2 && !["top", "city", "seaview"].includes(id)) continue
       const at = place(stop, along, side * (ROAD + 0.95))
@@ -756,15 +845,15 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     }
   })
   const GROWS: Record<StopId, [string, number, number, number][]> = {
-    top: [["desert", 7, 0.85, 4.8], ["elm", 4, 0.8, 5]],
-    city: [["desert", 4, 0.85, 4.8], ["elm", 7, 0.8, 5]],
-    seaview: [["palm", 6, 0.85, 6.7], ["palm2", 5, 0.95, 4.2], ["desert", 5, 0.85, 4.8]],
-    bazaar: [["desert", 5, 0.85, 4.8], ["elm", 3, 0.8, 5]],
-    dhaba: [["desert", 14, 0.9, 4.8], ["rock", 5, 1, 0.8]],
-    store: [["desert", 8, 0.9, 4.8], ["elm", 6, 0.8, 5], ["rock", 4, 1, 0.8]],
-    valley: [["sakura", 6, 0.9, 4.6], ["elm", 11, 0.85, 5], ["bush", 8, 1, 1.2], ["mushred", 6, 1, 0.7], ["mushbrown", 5, 1, 1], ["rock", 7, 1, 0.8]],
-    mountains: [["pine", 20, 0.95, 5.5], ["sakura", 4, 0.85, 4.6], ["mushbrown", 4, 1, 1], ["rock", 12, 1.4, 1]],
-    contact: [["elm", 7, 0.8, 5], ["sakura", 4, 0.85, 4.6], ["desert", 3, 0.85, 4.8]],
+    top: [["elm", 10, 0.9, 5], ["palm2", 7, 0.95, 4.2], ["desert", 6, 0.85, 4.8], ["bush", 12, 0.9, 1.2]],
+    city: [["elm", 10, 0.85, 5], ["palm2", 6, 0.95, 4.2], ["desert", 5, 0.85, 4.8], ["bush", 12, 0.9, 1.2]],
+    seaview: [["palm", 12, 0.9, 6.7], ["palm2", 11, 0.95, 4.2], ["elm", 4, 0.85, 5], ["bush", 10, 0.9, 1.2]],
+    bazaar: [["elm", 10, 0.85, 5], ["desert", 8, 0.85, 4.8], ["palm2", 5, 0.95, 4.2], ["bush", 12, 0.9, 1.2]],
+    dhaba: [["desert", 18, 0.95, 4.8], ["palm2", 8, 0.95, 4.2], ["bush", 8, 0.8, 1.2], ["rock", 6, 1, 0.8]],
+    store: [["desert", 12, 0.95, 4.8], ["elm", 9, 0.85, 5], ["palm", 5, 0.85, 6.7], ["bush", 9, 0.9, 1.2], ["rock", 5, 1, 0.8]],
+    valley: [["sakura", 6, 0.9, 4.6], ["elm", 13, 0.9, 5], ["pine", 10, 0.95, 5.5], ["bush", 14, 1, 1.2], ["mushred", 6, 1, 0.7], ["mushbrown", 5, 1, 1], ["rock", 5, 1, 0.8]],
+    mountains: [["pine", 34, 1, 5.5], ["sakura", 3, 0.85, 4.6], ["mushbrown", 4, 1, 1], ["rock", 8, 1.3, 1]],
+    contact: [["elm", 11, 0.85, 5], ["pine", 8, 0.95, 5.5], ["sakura", 4, 0.85, 4.6], ["bush", 12, 0.9, 1.2]],
   }
   /** Which of the nine tufts grow where: golden on the sand, green in the valley, blue-green in the cold. */
   const TUFTS: Record<StopId, number[]> = { top: [8, 4], city: [8, 4], seaview: [8, 4], bazaar: [4, 8, 3], dhaba: [8, 4], store: [4, 3, 8], valley: [6, 7, 0, 1], mountains: [2, 5], contact: [4, 2] }
@@ -796,6 +885,29 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       i += 1
     }
   })
+  // The garden: trees at the back and the sides, and bushes along the walk.
+  for (const [kind, dx, dz, scale] of [
+    ["elm", -7.6, -11, 0.95], ["elm", -2.6, -12.6, 1.05], ["bush", 2.8, -12.4, 0.95], ["bush", 7.8, -10.6, 1], ["elm", -10, -6, 0.9], ["bush", 10.2, -5.6, 1], ["elm", -9.8, 4.6, 0.85], ["elm", 9.8, 5.2, 0.9],
+    ["palm2", -9.6, -0.8, 1], ["bush", 9.6, 0, 1], ["palm2", -5.4, 3.6, 0.8], ["palm2", 5.4, 3.6, 0.8], ["palm2", -5.4, 8.4, 0.8], ["palm2", 5.4, 8.4, 0.8],
+    ["palm2", 9, 10.2, 1], ["palm", -8.6, 8.8, 0.8], ["palm", 7.2, 13, 0.8],
+    ["bush", -4, 2.6, 0.8], ["bush", 4, 2.6, 0.8], ["bush", -4, 6, 0.7], ["bush", 4, 6, 0.7], ["bush", -4, 10.2, 0.8], ["bush", 4, 10.2, 0.8], ["bush", -7.4, 2.2, 1], ["bush", 7.6, 2.4, 1], ["bush", -7.2, 11, 0.9],
+  ] as [string, number, number, number][])
+    if (onLand(GARDEN.x + dx, GARDEN.z + dz, 1) && !nearRoad(GARDEN.x + dx, GARDEN.z + dz, ROAD + 1.4)) plant(kind, GARDEN.x + dx, GARDEN.z + dz, scale)
+  for (let i = 0; i < (light ? 70 : 170); i += 1) {
+    const [turn, out] = [random() * Math.PI * 2, Math.sqrt(random()) * 0.92]
+    const [dx, dz] = [Math.cos(turn) * out * GARDEN.wide, Math.sin(turn) * out * GARDEN.long]
+    if ((Math.abs(dx) < 7 && dz < 2.4 && dz > -10.4) || (Math.abs(dx) < 3.4 && dz > 0 && dz < 10.6)) continue
+    dummy.position.set(GARDEN.x + dx, 0, GARDEN.z + dz)
+    dummy.rotation.set(0, (random() - 0.5) * 1.6, 0)
+    dummy.scale.setScalar(0.6 + random() * 0.5)
+    dummy.updateMatrix()
+    tufts[[6, 7, 0][i % 3]].push(dummy.matrix.clone())
+  }
+  for (const [dz, inland, scale] of [[-21, 3.4, 0.9], [-16, 6, 0.8], [-10.4, 6.4, 0.75], [11.6, 6, 0.75], [16.4, 6.4, 0.85], [21.4, 4, 0.9]]) {
+    const [x, z] = [westAt(BEACH + dz) + inland, BEACH + dz]
+    if (!nearRoad(x, z, ROAD + 1.2)) plant("palm", x, z, scale)
+  }
+  for (const [turn, scale] of [[0.4, 0.7], [1.5, 0.6], [2.7, 0.7], [3.6, 0.6], [4.7, 0.7], [5.6, 0.6]]) plant("bush", ROUND.at.x + Math.cos(turn) * 3.3, ROUND.at.y + Math.sin(turn) * 3.3, scale)
   // Split by depth, so only what is near the screen is drawn.
   const TREES = /^(elm|sakura|desert|palm|pine)/
   const strips: { mesh: THREE.Mesh; from: number; to: number }[] = []
@@ -830,8 +942,11 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     }
   }
   for (const crop of Object.values(crops)) sow(crop.shape, colored, crop.at, 14, true)
-  for (const [kind, at] of Object.entries(grown))
-    fetchModel(kind, (model) => {
+  /** What only grows far away, and can come after the start. */
+  const later: (() => void)[] = []
+  for (const [kind, at] of Object.entries(grown)) {
+    const first = at.some((matrix) => matrix.elements[14] < 62)
+    const grow = () => fetchModel(kind, (model) => {
       model.updateMatrixWorld(true)
       model.traverse((part) => {
         if (!(part instanceof THREE.Mesh)) return
@@ -840,6 +955,9 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
         sow(part.geometry, part.material, at.map((matrix) => matrix.clone().multiply(part.matrixWorld)), 14, true, at, TREES.test(kind))
       })
     })
+    if (first) grow()
+    else later.push(grow)
+  }
   // Buildings that stand near each other become one shape for each paint, so they are quick to draw.
   fetchModel("saddar", (model) => {
     model.updateMatrixWorld(true)
@@ -956,7 +1074,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     loose.push({ mesh, half: new THREE.Vector3(...half), home, turn: mesh.quaternion.clone(), speed: new THREE.Vector3(), spin: new THREE.Vector3(), state: "standing", rest: 0, fuse: -1, row })
   }
   const letterPaint = [paint("#f6ecdc"), paint("#a94f3d")]
-  const SIZE = 1.9
+  const SIZE = light ? 1.9 : 2.2
   const shapes = new Map<string, { geometry: THREE.BufferGeometry; half: THREE.Vector3 }>()
   const letterShape = (char: string) => {
     let shape = shapes.get(char)
@@ -1001,13 +1119,13 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   const SACK: [number, number, number] = [0.35, 0.4, 0.35]
   const LONG: [number, number, number] = [0.4, 0.15, 0.62]
   const EDGE = ROAD + 0.95
-  for (const [stop, along, side] of [["bazaar", -0.4, 1], ["contact", 0.3, 1], ["city", 0.43, -1], ["store", -0.34, 1], ["mountains", -0.4, 1]] as [StopId, number, number][]) {
+  for (const [stop, along, side] of [["bazaar", -0.4, 1], ["contact", 0.3, 1], ["city", 0.43, -1], ["store", -0.27, 1], ["mountains", -0.4, 1]] as [StopId, number, number][]) {
     stand("crate", stop, along, side * EDGE, CRATE)
     stand("crate2", stop, along + 0.023, side * EDGE, CRATE)
     stand("crate", stop, along + 0.012, side * EDGE, CRATE, 0.91)
     stand("sack", stop, along + 0.045, side * (EDGE + 0.2), SACK)
   }
-  for (const [stop, along, side] of [["valley", -0.33, 1], ["city", -0.34, -1], ["seaview", -0.4, 1], ["dhaba", 0.28, 1]] as [StopId, number, number][]) {
+  for (const [stop, along, side] of [["valley", -0.33, 1], ["city", -0.34, -1], ["seaview", -0.4, 1], ["dhaba", 0.25, 1]] as [StopId, number, number][]) {
     stand("cask", stop, along, side * EDGE, CASK)
     stand("cask2", stop, along + 0.022, side * (EDGE + 0.15), CASK)
     stand("cask", stop, along + 0.012, side * (EDGE + 0.95), CASK)
@@ -1097,6 +1215,71 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     return keys[keys.length - 1][0]
   }
 
+  // --- Coming up out of the ground ------------------------------------------------------------------------------
+  /** Waiting until everything is there, then 0 to 1 while the city comes up. */
+  let opened = false
+  let intro = -0.2
+  let shown = false
+  let settled = false
+  let lastRise = 0
+  kit.loads.onProgress = (_, loaded, total) => !opened && onLoad(loaded / total)
+  kit.loads.onLoad = () => void (settled = true)
+  const open = () => {
+    if (opened) return
+    opened = true
+    if (reducedMotion) intro = 1
+    else kit.wave.front.value = 9
+  }
+  /** Gold dust in the air behind the ring. */
+  const DUST = light ? 70 : 150
+  const dust = new THREE.InstancedMesh(flat, glowPaint, DUST)
+  dust.frustumCulled = false
+  dust.visible = false
+  root.add(keep(dust))
+  const rise = (delta: number) => {
+    if (!opened || intro >= 1) {
+      if (opened && !shown) {
+        shown = true
+        onShown()
+        for (const grow of later.splice(0)) grow()
+      }
+      return
+    }
+    // By the clock, so it takes no longer on a slow machine.
+    const now = performance.now()
+    const passed = lastRise ? Math.min(0.15, (now - lastRise) / 1000) : delta
+    lastRise = now
+    intro = Math.min(1, intro + (passed / 3.8) * (window.scrollY > 60 ? 3 : 1))
+    const { front, centre } = kit.wave
+    centre.value.set(rickshaw.position.x, rickshaw.position.z)
+    const reach = 9 + 95 * Math.pow(Math.max(0, intro), 1.75)
+    front.value = intro < 1 ? reach : 1e4
+    sun.shadow.intensity = THREE.MathUtils.smoothstep(intro, 0.45, 0.95)
+    dust.visible = intro < 1
+    for (let i = 0; i < DUST; i += 1) {
+      const turn = i * 2.4
+      const life = ((intro + 1) * 3.2 + i * 0.137) % 1
+      const out = Math.max(1.5, (reach - 4) * (0.35 + 0.65 * ((i * 0.618) % 1)))
+      dummy.position.set(centre.value.x + Math.cos(turn) * out, 0.3 + life * 5, centre.value.y + Math.sin(turn) * out)
+      dummy.rotation.set(-PITCH, 0, 0)
+      dummy.scale.setScalar(0.7 * Math.sin(life * Math.PI) * (1 - intro * intro) + 0.001)
+      dummy.updateMatrix()
+      dust.setMatrixAt(i, dummy.matrix)
+      dust.setColorAt(i, tint.setRGB(1, 0.8, 0.4))
+    }
+    dust.instanceMatrix.needsUpdate = true
+    // The letters of the name drop in, one after the other.
+    let nth = 0
+    for (const item of loose) {
+      if (item.row < 0 || item.state !== "standing") continue
+      const t = clamp((intro * 3.8 - 1.5 - nth * 0.08) / 0.75, 0, 1)
+      nth += 1
+      const bounce = t < 0.55 ? 1 - (t / 0.55) ** 2 : 0.09 * Math.sin(((t - 0.55) / 0.45) * Math.PI)
+      item.mesh.position.y = item.home.y + bounce * 15
+      item.mesh.scale.setScalar(t > 0 ? 1 : 0.001)
+    }
+  }
+
   // --- Moving it all ----------------------------------------------------------------------------------------------
   let clock = 0
   let place0 = -1
@@ -1106,9 +1289,19 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   let lean = 0
   let squash = 0
   let squashSpeed = 0
+  let dancing = false
+  const dance = (on: boolean) => {
+    dancing = on
+  }
   let shift: number | null = null
   let mode: Mode = "scroll"
   const stick = new THREE.Vector2()
+  const pedal = { going: false, turn: 0 }
+  const wheel = (going: boolean, turn: number) => {
+    pedal.going = going
+    pedal.turn = turn
+    if (!going) stick.set(0, 0)
+  }
   let rolled = 0
   let drive = 0
   /** How far the rickshaw still is from the road after driving freely. */
@@ -1131,7 +1324,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   /** 1 in front of the board with designs. */
   let atBoard = 0
   /** The building being looked at, from where, and where that view is going. */
-  let watched: { mark: Landmark; centre: THREE.Vector3; wide: number; tall: number; at: [number, number, number]; to: [number, number, number] } | null = null
+  let watched: { mark: Landmark; centre: THREE.Vector3; wide: number; tall: number; at: [number, number, number]; to: [number, number, number]; ride?: boolean } | null = null
   let watching = false
   let gaze = 0
   const bounds = new THREE.Box3()
@@ -1149,12 +1342,29 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     onLook()
     return true
   }
+  /** Up to the open side of the rickshaw, close enough to see the seats. */
+  const ride = () => {
+    if (inside > 0 || watched) return false
+    const side = Math.cos(rickshaw.rotation.y) < 0 ? -1 : 1
+    // A little from the front, so the back seat faces the viewer.
+    const open = rickshaw.rotation.y + (side < 0 ? Math.PI : 0) + side * 0.42
+    const turn = Math.atan2(Math.sin(open), Math.cos(open))
+    const centre = rickshaw.position.clone()
+    // On a phone the whole of it fits above the radio.
+    const tall = lens.aspect < 0.8
+    centre.y += tall ? 0.45 : 1.25
+    const mark = { object: rickshaw, r: 2, tap: undefined } as unknown as Landmark
+    watched = { mark, centre, wide: 3, tall: 2.5, at: [turn, 0.2, 1], to: [turn, 0.2, tall ? 0.8 : 0.5], ride: true }
+    watching = true
+    stick.set(0, 0)
+    return true
+  }
   const orbit = (round: number, up: number, zoom: number) => {
     if (!watched || !watching) return 1
     const { to } = watched
     to[0] += round
-    to[1] = clamp(to[1] + up, 0.1, 1.2)
-    to[2] = clamp(to[2] * zoom, 0.45, 1)
+    to[1] = clamp(to[1] + up, watched.ride ? -0.1 : 0.1, 1.2)
+    to[2] = clamp(to[2] * zoom, watched.ride ? 0.2 : 0.45, 1)
     return to[2]
   }
   const lookAway = () => {
@@ -1166,13 +1376,13 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     watching = false
   }
   /** Takes away what stands between the camera and the building, or puts it all back. */
-  const clearView = (yaw: number, away: number) => {
+  const clearView = (yaw: number, away: number, sight: { centre: THREE.Vector3; wide: number; mark: Landmark } | null = watched) => {
     const inWay = (spot: Spot) => {
-      if (!watched) return false
-      const [dx, dz] = [spot.x - watched.centre.x, spot.z - watched.centre.z]
+      if (!sight) return false
+      const [dx, dz] = [spot.x - sight.centre.x, spot.z - sight.centre.z]
       const along = dx * Math.sin(yaw) + dz * Math.cos(yaw)
       const across = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw))
-      return along > 1 && along < away + 3 && across < watched.wide / 2 + spot.r && Math.hypot(dx, dz) > 0.5
+      return along > 1 && along < away + 3 && across < sight.wide / 2 + spot.r && Math.hypot(dx, dz) > 0.5
     }
     for (const screen of screens) {
       const gone = new Set<number>()
@@ -1183,7 +1393,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       screen.hide(gone)
     }
     rickshaw.visible = !inWay({ x: rickshaw.position.x, z: rickshaw.position.z, r: 1 })
-    for (const mark of landmarks) mark.hidden = mark !== watched?.mark && mark.r > 0.9 && inWay({ x: mark.object.position.x, z: mark.object.position.z, r: mark.r })
+    for (const mark of landmarks) mark.hidden = mark !== sight?.mark && mark.r > 0.9 && inWay({ x: mark.object.position.x, z: mark.object.position.z, r: mark.r })
   }
   const focus: FocusSpot = { amount: 0, centre: new THREE.Vector3(), radius: 8 }
   /** The shop that can be visited, which stands out from the rest. */
@@ -1311,6 +1521,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   const canStand = (x: number, z: number) => onLand(x, z, 1)
   /** Moves the rickshaw by the stick, sliding along whatever is in the way. */
   const driveOn = (delta: number) => {
+    // With the keys it keeps going the way it points, and turns from there.
+    if (pedal.going) stick.set(Math.cos(turned - pedal.turn * 0.5), -Math.sin(turned - pedal.turn * 0.5))
     const power = stick.length()
     let around = 0
     if (power > 0.08) {
@@ -1347,6 +1559,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   const step = (delta: number) => {
     if (!layout) return
     clock += delta
+    rise(delta)
     const { view, width } = layout
     const driving = mode === "drive"
     let x: number
@@ -1375,6 +1588,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     lean = damp(lean, clamp(push * 0.02, -0.1, 0.1), 8, delta)
     if (driving || pace > 1) facing = 1
     else if (pace < -1) facing = -1
+    if (dancing && !reducedMotion && Math.floor(clock * 1.9) !== Math.floor((clock - delta) * 1.9)) squashSpeed += 1.7
     squashSpeed += (-squash * 190 - squashSpeed * 13) * delta
     squash += squashSpeed * delta
 
@@ -1390,17 +1604,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     cab.rotation.z = reducedMotion ? 0 : lean * facing
     cab.rotation.x = reducedMotion ? 0 : clamp(around! * pace * 0.02, -0.12, 0.12)
     cab.scale.set(1 - squash * 0.25, 1 + squash * 0.4, 1 - squash * 0.25)
-    for (const wheel of wheels) wheel.rotation.z = -rolled / 0.31
-    const many = tassels.count
-    for (let i = 0; i < many; i += 1) {
-      const far = Math.floor(i / 2)
-      dummy.position.set(-1.36 + (far / (many / 2 - 1)) * 2.04, 1.85, i % 2 ? 0.77 : -0.77)
-      dummy.rotation.set(Math.PI, 0, reducedMotion ? 0 : Math.sin(clock * 5 + far * 0.8) * 0.12 + clamp(Math.abs(pace) * 0.04, 0, 0.6))
-      dummy.scale.setScalar(1)
-      dummy.updateMatrix()
-      tassels.setMatrixAt(i, dummy.matrix)
-    }
-    tassels.instanceMatrix.needsUpdate = true
+    for (const wheel of wheels) wheel.rotation.z = -rolled / WHEEL
     // The headlight's glow.
     dummy.position.set(x + way.x * facing * 1.5, 0.9, z + way.y * facing * 1.5 + 0.2)
     dummy.rotation.set(-PITCH, 0, 0)
@@ -1421,9 +1625,11 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
 
     const moving = Math.abs(speed) > 0.2
     const start = !driving && window.scrollY < 30
+    // Nothing between the viewer and the rickshaw while looking into it.
+    const aboard = watched?.ride && gaze > 0.3 ? watched : null
     for (const item of loose) {
       const at = item.mesh.position
-      item.mesh.visible = at.z > back && at.z < ahead
+      item.mesh.visible = at.z > back && at.z < ahead && !(aboard && (at.x - x) * Math.sin(aboard.at[0]) + (at.z - z) * Math.cos(aboard.at[0]) > 0)
       if (!item.mesh.visible) continue
       if (start && item.state === "lying" && item.rest === 0) item.state = "returning"
       if (moving && !start && item.rest === 0 && item.state !== "returning" && at.y < 2.1) {
@@ -1476,7 +1682,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     const turn = reducedMotion ? 0.2 : clock * 0.16
     fair.wheel.rotation.z = turn
     for (const cabin of fair.cabins) cabin.rotation.z = -turn
-    props.near(z)
+    props.near(z, shown ? undefined : 50)
     if (!reducedMotion) props.move(clock)
 
     // The shops, and the one that can be visited from here.
@@ -1556,8 +1762,11 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     halted = reducedMotion ? +!!parking : damp(halted, +!!parking, 2.2, delta)
     if (parking) look.lerp(axis.set(parking.shop.group.position.x - x, 0.6, parking.shop.group.position.z - z).multiplyScalar(0.45), reducedMotion ? 1 : 1 - Math.exp(-3 * delta))
     eye.addScaledVector(look, halted)
+    // At the start, far enough to see the Mazar too.
+    const home = narrow || driving ? 0 : 1 - THREE.MathUtils.smoothstep(window.scrollY, 0, view * 0.8)
+    eye.z += home * 3.6
     let round = 0
-    let [pitch, close] = [lerp(PITCH, DRIVE_PITCH, freed), far]
+    let [pitch, close] = [lerp(PITCH, DRIVE_PITCH, freed), far * (1 + home * 0.1)]
     if (closeUp) {
       // Round the building, one view after another.
       seen = reducedMotion ? wanted : damp(seen, wanted, 5, delta)
@@ -1585,6 +1794,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       const whole = board ? Math.max((board.wide * (narrow ? 1.08 : 1.7)) / (2 * tan * aspect), (board.tall * 1.45) / (2 * tan)) : 0
       close = lerp(far, lerp(fit * off, whole, atBoard), there)
       board?.step(delta, hovered, reducedMotion)
+      if (there > 0.35) clearView(round, close, { centre: focus.centre, wide: board ? 15 : 10, mark: closeUp.mark })
+      else clearView(0, -99, null)
     } else atBoard = 0
     focus.amount = there
     if (watched) {
@@ -1592,10 +1803,11 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       const { at, to, centre, wide, tall: high } = watched
       for (const i of [0, 1, 2] as const) at[i] = reducedMotion ? to[i] : damp(at[i], to[i], 7, delta)
       const near = gaze * gaze * (3 - 2 * gaze)
-      const room = Math.max((high + wide * 0.35) / (2 * tan * (narrow ? 0.66 : 0.8)), wide / (2 * tan * aspect * 0.86), 7)
+      const room = Math.max((high + wide * 0.35) / (2 * tan * (narrow ? 0.66 : 0.8)), wide / (2 * tan * aspect * 0.86), watched.ride ? 0 : 7)
       const away = room * at[2]
-      if (gaze > 0.3) clearView(at[0], away)
+      if (gaze > 0.3) clearView(at[0], away + (watched.ride ? 6 : 0))
       else clearView(0, -99)
+      if (watched.ride) rickshaw.visible = true
       eye.lerp(centre, near)
       round = at[0] * near
       pitch = lerp(pitch, at[1], near)
@@ -1605,11 +1817,15 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       focus.radius = wide / 2 + 5
       if (!watching && gaze === 0) watched = null
     }
+    // It begins low and near the rickshaw, and rises with the city.
+    const high = opened && intro < 1 ? THREE.MathUtils.smootherstep(intro, 0, 0.86) : 1
+    close *= lerp(0.5, 1, high)
+    pitch = lerp(0.26, pitch, high)
     pitch -= sway.y * 0.03
-    const yaw = sway.x * 0.07 * (1 - freed) + round
+    const yaw = sway.x * 0.07 * (1 - freed) + round - (1 - high) * 0.7
     lens.fov = FOV
     lens.aspect = aspect
-    lens.near = 2
+    lens.near = watched?.ride ? lerp(2, 0.08, gaze) : 2
     lens.far = far + 130
     lens.position.set(eye.x + Math.sin(yaw) * Math.cos(pitch) * close, eye.y + Math.sin(pitch) * close, eye.z + Math.cos(yaw) * Math.cos(pitch) * close)
     lens.lookAt(lens.position.x - Math.sin(yaw) * Math.cos(pitch), lens.position.y - Math.sin(pitch), lens.position.z - Math.cos(yaw) * Math.cos(pitch))
@@ -1628,7 +1844,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     // Make room for the words next to the shop.
     if (closeUp && (visiting || inside > 0.4)) beside = narrow ? 0 : layout.stops.find(({ id }) => id === closeUp?.id)?.free === "right" ? 1 - atBoard : atBoard - 1
     shift = shift === null || reducedMotion ? beside : damp(shift, beside, 2.6, delta)
-    lens.setViewOffset(width, tall, -shift * width * 0.215, narrow ? view * lerp(-0.03, 0.25, there) : view * 0.1 * atBoard * there, width, tall)
+    lens.setViewOffset(width, tall, -shift * high * width * 0.215, narrow ? view * lerp(-0.03, 0.25, there) : view * 0.1 * atBoard * there, width, tall)
     lens.updateProjectionMatrix()
     if (pinned && calling) {
       // Just over its middle, and never off the screen or under the buttons below.
@@ -1676,8 +1892,10 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   const onClick = (event: MouseEvent) => {
     const found = touching(event)
     if (!found) return
-    if (found.userData.honk) honk()
-    else if (found.userData.loose !== undefined) knock(loose[found.userData.loose], (Math.random() - 0.5) * 4, 6 + Math.random() * 2, (Math.random() - 0.5) * 3)
+    if (found.userData.honk) {
+      squashSpeed += 5
+      if (ride()) onRide()
+    } else if (found.userData.loose !== undefined) knock(loose[found.userData.loose], (Math.random() - 0.5) * 4, 6 + Math.random() * 2, (Math.random() - 0.5) * 3)
     else {
       const mark = landmarks[found.userData.mark]
       const site = sites.find((item) => item.mark === mark)
@@ -1702,5 +1920,5 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     kit.dispose()
     void audio?.close()
   }
-  return { step, setLayout, honk, visit, look: lookFrom, point, press, orbit, lookAway, pinTo, outlined, focus, setMode, steer, scrollHere, dispose }
+  return { open, isOpen: () => opened, isSettled: () => settled, step, setLayout, honk, wheel, dance, visit, look: lookFrom, point, press, orbit, lookAway, pinTo, outlined, focus, setMode, steer, scrollHere, dispose }
 }

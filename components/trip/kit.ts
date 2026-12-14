@@ -8,7 +8,47 @@ export type Part = [THREE.BufferGeometry, string, Vec3, Vec3?, Vec3?]
 /** Shared shapes and paints, and a list of everything to free at the end. */
 export function createKit(light: boolean) {
   const trash: { dispose: () => void }[] = []
+  /** Counts what is still on its way. */
+  const loads = new THREE.LoadingManager()
+  /** The city comes up out of the ground behind a ring of light: how far the ring has got, and from where. */
+  const wave = { front: { value: 1e4 }, centre: { value: new THREE.Vector2() } }
+  const conjure = (shader: THREE.WebGLProgramParametersWithUniforms) => {
+    shader.uniforms.waveFront = wave.front
+    shader.uniforms.waveCentre = wave.centre
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float waveFront;\nuniform vec2 waveCentre;\nvarying float waveAway;")
+      .replace(
+        "#include <project_vertex>",
+        /* glsl */ `#include <project_vertex>
+        vec4 risen = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          risen = instanceMatrix * risen;
+        #endif
+        risen = modelMatrix * risen;
+        waveAway = max(0.0, distance(risen.xz, waveCentre) - 2.2);
+        if (waveFront < 1000.0 && risen.y > 0.12) {
+          float grown = clamp((waveFront - waveAway) / 9.0, 0.0, 1.0) - 1.0;
+          risen.y = 0.12 + (risen.y - 0.12) * (1.0 + 3.0 * grown * grown * grown + 2.0 * grown * grown);
+          mvPosition = viewMatrix * risen;
+          gl_Position = projectionMatrix * mvPosition;
+        }`
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float waveFront;\nvarying float waveAway;")
+      .replace(
+        "#include <opaque_fragment>",
+        /* glsl */ `if (waveFront < 1000.0) {
+          // Like an old drawing, until the light has passed.
+          float past = waveFront - waveAway;
+          vec3 drawn = dot(outgoingLight, vec3(0.3, 0.59, 0.11)) * vec3(0.92, 0.66, 0.42);
+          outgoingLight = mix(drawn, outgoingLight, smoothstep(1.0, 6.0, past));
+          outgoingLight += vec3(1.0, 0.62, 0.16) * (exp(-pow((past - 2.5) / 1.5, 2.0)) * 1.1);
+        }
+        #include <opaque_fragment>`
+      )
+  }
   const keep = <T extends { dispose: () => void }>(item: T) => {
+    if (item instanceof THREE.MeshLambertMaterial || item instanceof THREE.MeshPhongMaterial || item instanceof THREE.MeshStandardMaterial) item.onBeforeCompile = conjure
     trash.push(item)
     return item
   }
@@ -90,7 +130,7 @@ export function createKit(light: boolean) {
   }
   const model = (parts: Part[]) => mesh(join(parts))
 
-  return { keep, picture, paint, art, cube, ball, tube, cone, colored, add, join, mesh, model, dispose: () => trash.forEach((item) => item.dispose()) }
+  return { loads, wave, conjure, keep, picture, paint, art, cube, ball, tube, cone, colored, add, join, mesh, model, dispose: () => trash.forEach((item) => item.dispose()) }
 }
 
 export type Kit = ReturnType<typeof createKit>

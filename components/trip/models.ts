@@ -8,7 +8,7 @@ export type FetchModel = (file: string, ready: (model: THREE.Group) => void) => 
 /** Loads the models in public/trip, and gives them the same simple paint as everything else here. */
 export function createModels(kit: Kit, light: boolean): FetchModel {
   const { keep } = kit
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const loader = new GLTFLoader(kit.loads).setMeshoptDecoder(MeshoptDecoder)
   let gone = false
   keep({ dispose: () => void (gone = true) })
   return (file, ready) =>
@@ -22,13 +22,13 @@ export function createModels(kit: Kit, light: boolean): FetchModel {
           const { color, normal } = object.geometry.attributes
           keep(object.geometry)
           if (!paints.has(from)) {
-            const { map, normalMap, alphaTest, side } = from
+            const { map, normalMap, alphaTest, side, transparent, opacity } = from
             if (map) keep(map).anisotropy = light ? 2 : 8
             if (normalMap) keep(normalMap)
             // A surface with fine detail gets a paint that shows it.
             const paint = normalMap
               ? new THREE.MeshStandardMaterial({ map, normalMap, alphaTest, side, roughness: 0.85, color: new THREE.Color(1.5, 1.5, 1.5) })
-              : new THREE.MeshLambertMaterial({ map, alphaTest, side, vertexColors: !!color, flatShading: !normal })
+              : new THREE.MeshLambertMaterial({ map, alphaTest, side, vertexColors: !!color, flatShading: !normal, ...(transparent && { transparent, opacity, color: from.color, depthWrite: false }) })
             paints.set(from, keep(paint))
             from.dispose()
           }

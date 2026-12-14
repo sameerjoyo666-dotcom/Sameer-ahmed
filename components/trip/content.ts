@@ -157,5 +157,9 @@ export const MODEL_CREDITS: { title: string; by: string; id: string; licence?: s
   { title: "Stylized Nature Pack Vol-1", by: "POLYSCAN", id: "6821f46a1d9446c4a37439333101f77b", licence: "Sketchfab Standard" },
   { title: "Stylized Tropical Pack", by: "evolveduk", id: "27c1fe68c5fb4272a47eaa8972684a64", licence: "Sketchfab Standard" },
   { title: "Wall signs pack", by: "Pasha", id: "eb7b81b545614feaaa8d74217c1b8e97", licence: "Sketchfab Standard" },
+  { title: "Dusty Kick Wild West Saloon", by: "Jungle Jim", id: "f38383b0a9d24da6a7caf8a4d9ebc407" },
+  { title: "Mudbrick House (Arabian)", by: "IdkCallMeJunia", id: "f90bf4a8c481438f934dc3d95b3071aa" },
+  { title: "Stone Mill", by: "denj666", id: "c7fe5b907f284e39a40a852dcc6e47ef" },
+  { title: "Jack election billboard", by: "RAJ PLAYS", id: "16369ed9dba24347ace1f93fb160de39" },
   { title: "Free Stylized Streetlights, Lampost Set", by: "polarisdiamantis", id: "8c820a80db804626bb4a74afb808c15a", licence: "Sketchfab Standard" },
 ]

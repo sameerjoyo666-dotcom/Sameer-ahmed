@@ -19,11 +19,14 @@ interface SceneProps {
   onNear: (stop: StopId | null) => void
   onDesign: (photo: number) => void
   onLook: () => void
+  onRide: () => void
+  onLoad: (done: number) => void
   onReady: () => void
+  onShown: () => void
   onLost: () => void
 }
 
-function World({ layout, light, reducedMotion, urduFont, designs, handleRef, onVisit, onPlace, onNear, onDesign, onLook, onReady, onLost }: SceneProps) {
+function World({ layout, light, reducedMotion, urduFont, designs, handleRef, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onReady, onShown, onLost }: SceneProps) {
   const worldRef = React.useRef<ReturnType<typeof createWorld> | null>(null)
   const layoutRef = React.useRef(layout)
   const scene = useThree((state) => state.scene)
@@ -40,12 +43,11 @@ function World({ layout, light, reducedMotion, urduFont, designs, handleRef, onV
       .catch(() => [])
       .then(() => {
         if (!alive) return
-        const world = createWorld({ scene, lens: camera as THREE.PerspectiveCamera, canvas, light, reducedMotion, urduFont, designs, onVisit, onPlace, onNear, onDesign, onLook })
+        const world = createWorld({ scene, lens: camera as THREE.PerspectiveCamera, canvas, light, reducedMotion, urduFont, designs, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown })
         world.setLayout(layoutRef.current)
         worldRef.current = world
         handleRef.current = world
         world.step(0.016)
-        onReady()
       })
     return () => {
       alive = false
@@ -54,7 +56,7 @@ function World({ layout, light, reducedMotion, urduFont, designs, handleRef, onV
       worldRef.current?.dispose()
       worldRef.current = null
     }
-  }, [scene, gl, camera, light, reducedMotion, urduFont, designs, handleRef, onVisit, onPlace, onNear, onDesign, onLook, onReady, onLost])
+  }, [scene, gl, camera, light, reducedMotion, urduFont, designs, handleRef, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown, onLost])
 
   React.useEffect(() => {
     layoutRef.current = layout
@@ -71,10 +73,17 @@ function World({ layout, light, reducedMotion, urduFont, designs, handleRef, onV
     }
   }, [light])
 
+  const drawnRef = React.useRef(0)
   // Drawn here rather than by the canvas, so the background can go out of focus.
   useFrame((_, delta) => {
     const world = worldRef.current
     if (!world || !focusRef.current) return
+    if (!world.isOpen()) {
+      // Behind the paper: no need to draw it, except once or twice when all is there, so it is ready to go.
+      if (!world.isSettled() || drawnRef.current > 2) return
+      drawnRef.current += 1
+      if (drawnRef.current === 3) onReady()
+    }
     world.step(Math.min(delta, 0.04))
     focusRef.current.render(gl, scene, camera, world.focus, world.outlined)
   }, 1)

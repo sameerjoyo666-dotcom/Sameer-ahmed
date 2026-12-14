@@ -6,7 +6,9 @@ import { CodeCta } from "@/components/code-cta"
 import { DETAILED_PORTFOLIO } from "@/components/trip/content"
 import { DriveStick } from "@/components/trip/drive-stick"
 import { DesignViewer } from "@/components/trip/design-viewer"
+import { LoadingPaper } from "@/components/trip/loading-paper"
 import { LookAround } from "@/components/trip/look-around"
+import { RickshawRadio } from "@/components/trip/rickshaw-radio"
 import { ShopTour } from "@/components/trip/shop-tour"
 import { BRANDS, CHAI, JOBS, OFFERS, SKILLS, WORK } from "@/components/trip/tour-cards"
 import { MOODS, type Mode, type PageLayout, type Side, type Stop, type StopId, type WorldHandle } from "@/components/trip/world"
@@ -18,17 +20,10 @@ const cn = (...names: (string | false | null | undefined)[]) => names.filter(Boo
 
 const Scene = dynamic(() => import("@/components/trip/trip-scene"), { ssr: false })
 
-/** Keys that drive, as a direction on the screen. */
-const KEYS: Record<string, [number, number]> = {
-  arrowup: [0, -1],
-  arrowdown: [0, 1],
-  arrowleft: [-1, 0],
-  arrowright: [1, 0],
-  w: [0, -1],
-  s: [0, 1],
-  a: [-1, 0],
-  d: [1, 0],
-}
+/** Keys that turn, and keys that set off. */
+const TURNS: Record<string, number> = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }
+const GO = ["arrowup", "w"]
+const STOP = ["backspace", "arrowdown", "s", " "]
 
 /** The side each stop leaves open for the rickshaw, so the road zigzags past the words. */
 const FREE: Record<StopId, Side> = { top: "right", city: "left", seaview: "right", bazaar: "left", dhaba: "right", store: "left", valley: "right", mountains: "left", contact: "right" }
@@ -50,7 +45,7 @@ class SceneBoundary extends React.Component<{ children: React.ReactNode; onFail:
 }
 
 const FLOAT = "shadow-[0_8px_20px_-8px_rgb(50_10_80/0.6)]"
-const BUTTON = `pointer-events-auto min-h-11 rounded-full px-5 text-[14px] font-bold whitespace-nowrap transition-[background-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${FLOAT}`
+const BUTTON = `pointer-events-auto min-h-11 rounded-full px-4 text-[14px] md:px-5 font-bold whitespace-nowrap transition-[background-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 ${FLOAT}`
 const YELLOW = "bg-[#fbc926] text-[#111216] hover:bg-[#ffd94f] focus-visible:outline-white"
 const WHITE = "bg-white text-[#111216] hover:bg-[#f3ecff] focus-visible:outline-white"
 
@@ -71,16 +66,38 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   const [layout, setLayout] = React.useState<PageLayout | null>(null)
   const [ready, setReady] = React.useState(false)
   const [lost, setLost] = React.useState(false)
+  const [loaded, setLoaded] = React.useState(0)
+  /** The paper is gone; the city is up. */
+  const [burnt, setBurnt] = React.useState(false)
+  const [shown, setShown] = React.useState(false)
   const [place, setPlace] = React.useState<{ name: string; stop: StopId }>({ name: "Karachi", stop: "top" })
   const [mode, setMode] = React.useState<Mode>("scroll")
   const [near, setNear] = React.useState<StopId | null>(null)
   const [opened, setOpened] = React.useState<StopId | null>(null)
   const [design, setDesign] = React.useState<number | null>(null)
+  const [radio, setRadio] = React.useState(false)
   const [looking, setLooking] = React.useState(false)
+  const [riding, setRiding] = React.useState(false)
   const [moved, setMoved] = React.useState(false)
   const modeRef = React.useRef<Mode>("scroll")
   const land = React.useRef<number | null>(null)
   const designs = React.useMemo(() => photos.map(({ id, width, height }) => ({ src: smallSrc(id), shape: width / height })), [photos])
+
+  // Never wait for ever: a slow line opens the city with what there is, and without a city the words are enough.
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => (worldRef.current ? setReady(true) : setShown(true)), 40000)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  // Every visit starts at the start of the road, also after a reload halfway.
+  React.useLayoutEffect(() => {
+    const before = history.scrollRestoration
+    history.scrollRestoration = "manual"
+    window.scrollTo({ top: 0, behavior: "instant" })
+    return () => {
+      history.scrollRestoration = before
+    }
+  }, [])
 
   // Measure the page, so each stop is reached as its words come up.
   React.useEffect(() => {
@@ -143,13 +160,11 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
 
   React.useEffect(() => {
     const held = new Set<string>()
+    let going = false
     const steer = () => {
-      let [x, y] = [0, 0]
-      for (const key of held) {
-        x += KEYS[key][0]
-        y += KEYS[key][1]
-      }
-      worldRef.current?.steer(x, y)
+      let turn = 0
+      for (const key of held) turn += TURNS[key]
+      worldRef.current?.wheel(going, turn)
     }
     const onKey = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null
@@ -165,19 +180,22 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       }
       // At a shop, the arrows scroll the words.
       if (modeRef.current !== "drive" || opened) return
-      if (key in KEYS) {
-        event.preventDefault()
-        held.add(key)
-        setMoved(true)
-        steer()
-      }
+      const turns = key in TURNS
+      if (!turns && !GO.includes(key) && !STOP.includes(key)) return
+      if (key === " " && target?.closest("button, a")) return
+      event.preventDefault()
+      if (turns) held.add(key)
+      going = !STOP.includes(key)
+      if (going) setMoved(true)
+      steer()
     }
     const onUp = (event: KeyboardEvent) => {
       if (held.delete(event.key.toLowerCase())) steer()
     }
     const drop = () => {
       held.clear()
-      if (modeRef.current === "drive") steer()
+      going = false
+      steer()
     }
     window.addEventListener("keydown", onKey)
     window.addEventListener("keyup", onUp)
@@ -205,16 +223,30 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
     worldRef.current?.steer(x, y)
     if (x || y) setMoved(true)
   }, [])
-  const onLook = React.useCallback(() => setLooking(true), [])
+  const onLook = React.useCallback(() => {
+    setRiding(false)
+    setLooking(true)
+  }, [])
+  const onRide = React.useCallback(() => {
+    setRadio(true)
+    setRiding(true)
+    setLooking(true)
+  }, [])
+  const onPlaying = React.useCallback((playing: boolean) => worldRef.current?.dance(playing), [])
   const onOrbit = React.useCallback((round: number, up: number, zoom: number) => worldRef.current?.orbit(round, up, zoom) ?? 1, [])
   const lookAway = React.useCallback(() => {
     worldRef.current?.lookAway()
     setLooking(false)
   }, [])
   const onPin = React.useCallback((element: HTMLElement | null) => worldRef.current?.pinTo(element), [])
+  const onLoad = React.useCallback((done: number) => setLoaded((now) => Math.max(now, done)), [])
   const onReady = React.useCallback(() => setReady(true), [])
+  const onShown = React.useCallback(() => setShown(true), [])
+  const onBurnt = React.useCallback(() => setBurnt(true), [])
+  const onAlight = React.useCallback(() => worldRef.current?.open(), [])
   const onLost = React.useCallback(() => {
     setLost(true)
+    setShown(true)
     setLooking(false)
     modeRef.current = "scroll"
     setMode("scroll")
@@ -253,7 +285,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       `}</style>
 
       {layout && !lost && (
-        <div aria-hidden="true" className={cn("fixed inset-x-0 top-0 h-lvh transition-opacity duration-500", !ready && "opacity-0")}>
+        <div aria-hidden="true" className="fixed inset-x-0 top-0 h-lvh">
           <SceneBoundary onFail={onLost}>
             <Scene
               layout={layout}
@@ -267,7 +299,10 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
               onNear={onNear}
               onDesign={setDesign}
               onLook={onLook}
+              onRide={onRide}
+              onLoad={onLoad}
               onReady={onReady}
+              onShown={onShown}
               onLost={onLost}
             />
           </SceneBoundary>
@@ -278,17 +313,17 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
         id="top"
         data-stop="top"
         data-free={FREE.top}
-        inert={mode !== "scroll" || looking}
+        inert={!shown || mode !== "scroll" || looking}
         className={cn(
           (mode !== "scroll" || looking) && "invisible",
           "pointer-events-none relative h-svh px-3 pt-3 md:flex md:items-center md:px-[max(40px,calc((100vw-1240px)/2))] md:pt-0"
         )}
       >
-        <div data-card className={cn(CARD, "w-full md:w-[min(42vw,520px)]")}>
+        <div data-card className={cn(CARD, "trip-enter w-full transition-[opacity,translate] duration-700 ease-out md:w-[min(42vw,520px)]", !shown && "translate-y-10 opacity-0")}>
           <div className="px-5 pt-4 pb-5 sm:px-8 sm:pt-7 sm:pb-9">
             <h1 className="headline-serif text-[clamp(38px,11vw,50px)] md:text-[clamp(46px,5.2vw,70px)]">Hello! I&apos;m Sameer Ahmed.</h1>
             <p className="mt-3 max-w-[36ch] text-[15.5px] leading-relaxed text-[#3c4350] md:mt-5 md:text-[17.5px]">
-              I design apps, websites and brands in Karachi. Scroll to ride along, or take the wheel yourself.{can3D && ` ${light ? "Tap" : "Click"} any building to see it from every side.`}
+              I design apps, websites and brands in Karachi. Scroll to ride along, or take the wheel yourself.{can3D && ` ${light ? "Tap" : "Click"} any building to see it from every side, or the rickshaw to step inside and play some music.`}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-7">
               <CodeCta href={DETAILED_PORTFOLIO} label="Visit detailed portfolio" />
@@ -327,19 +362,21 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
 
       {!lost && <div aria-hidden="true" className="h-[30svh]" />}
 
+      {!burnt && <LoadingPaper done={loaded} burn={ready || lost || shown} reducedMotion={reducedMotion} onAlight={onAlight} onBurnt={onBurnt} />}
+
       {/* On the shop itself: the scene moves it along. */}
       {can3D && near && !opened && !looking && (
         <div ref={onPin} className="pointer-events-none fixed top-0 left-0 z-20 size-0">
           <div className="absolute -translate-x-1/2 -translate-y-1/2">
-            <button type="button" onClick={() => setOpened(near)} className={cn(BUTTON, YELLOW, "trip-call min-h-14 border-[3px] border-white px-7 text-[17px]")}>
-              Visit the shop
+            <button type="button" onClick={() => setOpened(near)} className={cn(BUTTON, YELLOW, "trip-call min-h-14 border-[3px] border-white px-8 text-[17px]")}>
+              Visit
               {!light && <kbd className="ml-2.5 rounded-md bg-black/10 px-2 py-0.5 font-sans text-[12px]">Enter</kbd>}
             </button>
           </div>
         </div>
       )}
 
-      {can3D && (
+      {can3D && shown && (
         <div
           className={cn(
             "pointer-events-none fixed inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-3 px-3 md:transition-transform md:duration-500",
@@ -355,6 +392,9 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
                 </span>
                 <button type="button" onClick={() => worldRef.current?.honk()} className={cn(BUTTON, WHITE)}>
                   Honk
+                </button>
+                <button type="button" aria-pressed={radio} onClick={() => setRadio(!radio)} className={cn(BUTTON, radio ? YELLOW : WHITE)}>
+                  Radio
                 </button>
                 {driving ? (
                   <button type="button" onClick={leave} className={cn(BUTTON, WHITE)}>
@@ -373,11 +413,13 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
         <p role="status" className={cn("pointer-events-none fixed top-4 left-1/2 z-20 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-white px-5 py-3 text-center text-[14.5px] font-semibold text-[#111216]", FLOAT)}>
           {light
               ? "Push the stick to drive. Stop on a yellow ring to visit a shop."
-              : "Drive with the arrow keys or W A S D. Stop on a yellow ring to visit a shop."}
+              : "Press the up arrow to go, left and right to turn, Backspace to stop. Stop on a yellow ring to visit a shop."}
         </p>
       )}
 
-      {looking && <LookAround light={light} onOrbit={onOrbit} onClose={lookAway} />}
+      {radio && <RickshawRadio low={looking} side={opened ? FREE[opened] : "right"} onPlaying={onPlaying} onClose={() => setRadio(false)} />}
+
+      {looking && <LookAround light={light} riding={riding} onOrbit={onOrbit} onClose={lookAway} />}
 
       <DesignViewer photos={photos} open={design} setOpen={setDesign} />
     </div>

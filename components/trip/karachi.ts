@@ -4,41 +4,6 @@ import { BRIGHT, shopSign } from "@/components/trip/truck-art"
 
 /** Places people know Karachi by. */
 export function createKarachi({ keep, cube, ball, tube, cone, model, art, paint, add }: Kit, urduFont: string) {
-  const spire = keep(new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4))
-  const STONE = "#f0c48c"
-  const STONE_DARK = "#c98f5e"
-  const SHADE = "#5a2f52"
-
-  /** Merewether Tower, which the city just calls Tower. */
-  const tower = () => {
-    const parts: Part[] = [
-      [cube, STONE_DARK, [0, 0.2, 0], [3.3, 0.4, 3.3]],
-      [cube, STONE, [0, 0.5, 0], [2.8, 0.3, 2.8]],
-      [cube, STONE, [0, 2.2, 0], [1.9, 3.2, 1.9]],
-      [cube, STONE_DARK, [0, 3.85, 0], [2.3, 0.22, 2.3]],
-      [cube, STONE, [0, 4.75, 0], [1.55, 1.7, 1.55]],
-      [cube, STONE_DARK, [0, 5.66, 0], [1.85, 0.2, 1.85]],
-      [spire, "#b4553f", [0, 6.75, 0], [1.1, 2.1, 1.1]],
-      [ball, BRIGHT.yellow, [0, 7.85, 0], [0.1, 0.1, 0.1]],
-    ]
-    for (const x of [-1, 1])
-      for (const z of [-1, 1]) {
-        parts.push([cube, STONE_DARK, [x * 1.02, 2, z * 1.02], [0.42, 3.2, 0.42]], [spire, STONE, [x * 1.02, 4.3, z * 1.02], [0.28, 0.8, 0.28]])
-        parts.push([cube, STONE_DARK, [x * 0.78, 4.75, z * 0.78], [0.24, 1.7, 0.24]], [spire, STONE, [x * 0.78, 6.1, z * 0.78], [0.2, 0.7, 0.2]])
-      }
-    for (let i = 0; i < 4; i += 1) {
-      const turn = (i * Math.PI) / 2
-      const at = (out: number, y: number): [number, number, number] => [Math.sin(turn) * out, y, Math.cos(turn) * out]
-      const lie: [number, number, number] = i % 2 ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]
-      parts.push([cube, SHADE, at(0.95, 1.5), [0.8, 1.7, 0.1], [0, turn, 0]], [tube, SHADE, at(0.95, 2.35), [0.4, 0.1, 0.4], lie])
-      // Clock faces.
-      parts.push([tube, STONE_DARK, at(0.78, 4.8), [0.58, 0.08, 0.58], lie], [tube, "#fffdf5", at(0.8, 4.8), [0.48, 0.1, 0.48], lie])
-      const face = (x: number, y: number, w: number, h: number): Part => [cube, SHADE, [Math.sin(turn) * 0.87 + Math.cos(turn) * x, 4.8 + y, Math.cos(turn) * 0.87 - Math.sin(turn) * x], [w, h, 0.03], [0, turn, 0]]
-      parts.push(face(0, 0.15, 0.06, 0.34), face(0.11, 0, 0.26, 0.06))
-    }
-    return model(parts)
-  }
-
   /** Habib Bank Plaza, the round tower. */
   const plaza = () => {
     const parts: Part[] = [
@@ -52,27 +17,6 @@ export function createKarachi({ keep, cube, ball, tube, cone, model, art, paint,
     for (let i = 0; i < 18; i += 1) {
       const turn = (i / 18) * Math.PI * 2
       parts.push([cube, "#ffffff", [Math.sin(turn) * 2.06, 6.1, Math.cos(turn) * 2.06], [0.16, 10.2, 0.16], [0, turn, 0]])
-    }
-    return model(parts)
-  }
-
-  /** Teen Talwar, the three swords in Clifton. */
-  const swords = () => {
-    const tip = keep(new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4))
-    const parts: Part[] = [
-      [tube, "#e8d7ea", [0, 0.14, 0], [2.4, 0.28, 2.4]],
-      [tube, "#ffffff", [0, 0.4, 0], [1.8, 0.28, 1.8]],
-    ]
-    for (let i = 0; i < 3; i += 1) {
-      const turn = (i / 3) * Math.PI * 2 + 0.3
-      const at: [number, number] = [Math.sin(turn) * 0.85, Math.cos(turn) * 0.85]
-      const spin: [number, number, number] = [0, turn, 0]
-      parts.push(
-        [cube, "#ffffff", [at[0], 0.95, at[1]], [0.3, 0.8, 0.3], spin],
-        [cube, "#e8d7ea", [at[0], 1.4, at[1]], [1.1, 0.16, 0.34], spin],
-        [cube, "#ffffff", [at[0], 3.3, at[1]], [0.62, 3.7, 0.2], spin],
-        [tip, "#ffffff", [at[0], 5.6, at[1]], [0.44, 0.95, 0.15], spin]
-      )
     }
     return model(parts)
   }
@@ -137,5 +81,5 @@ export function createKarachi({ keep, cube, ball, tube, cone, model, art, paint,
     return group
   }
 
-  return { tower, plaza, swords, umbrella, camel, cart, seaSign }
+  return { plaza, umbrella, camel, cart, seaSign }
 }
