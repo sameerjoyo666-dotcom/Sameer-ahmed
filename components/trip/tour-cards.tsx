@@ -1,4 +1,4 @@
-import { CAPABILITIES, CERTIFICATES, EXPERIENCE, LINKEDIN, MODEL_CREDITS, QUOTES, SERVICES } from "@/components/trip/content"
+import { CAPABILITIES, CERTIFICATES, CLIENT_QUOTES, EXPERIENCE, LINKEDIN, MODEL_CREDITS, SERVICES, TEAM_QUOTES, type Quote } from "@/components/trip/content"
 import type { TourCard } from "@/components/trip/shop-tour"
 
 const EMAIL = "sameerahmednasrullah@gmail.com"
@@ -15,6 +15,32 @@ function Points({ items }: { items: { title: string; desc: string }[] }) {
         <li key={item.title}>
           <p className="leading-snug font-semibold text-[#111216]">{item.title}</p>
           <p className="text-[14.5px] leading-snug">{item.desc}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Quotes({ items }: { items: Quote[] }) {
+  return (
+    <ul className="space-y-6 pb-2">
+      {items.map(({ words, by, role, source, href }) => (
+        <li key={by}>
+          <figure>
+            <figcaption className="text-[14.5px]">
+              <span className="block font-semibold text-[#111216]">{by}</span>
+              {role}
+              {href && (
+                <>
+                  ,{" "}
+                  <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                    on {source}
+                  </a>
+                </>
+              )}
+            </figcaption>
+            <blockquote className="mt-1.5 text-[16px] leading-relaxed text-[#111216]">“{words}”</blockquote>
+          </figure>
         </li>
       ))}
     </ul>
@@ -116,27 +142,8 @@ export const CHAI: TourCard[] = [
       </div>
     ),
   },
-  {
-    title: "What people say",
-    body: (
-      <ul className="space-y-6">
-        {QUOTES.map(({ words, by, role, source, href }) => (
-          <li key={by}>
-            <figure>
-              <figcaption className="text-[14.5px]">
-                <span className="block font-semibold text-[#111216]">{by}</span>
-                {role},{" "}
-                <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                  on {source}
-                </a>
-              </figcaption>
-              <blockquote className="mt-3 text-[16px] leading-relaxed text-[#111216]">“{words}”</blockquote>
-            </figure>
-          </li>
-        ))}
-      </ul>
-    ),
-  },
+  { title: "What clients say", note: "5 out of 5 stars on Upwork, from all three.", body: <Quotes items={CLIENT_QUOTES} /> },
+  { title: "What my manager said", body: <Quotes items={TEAM_QUOTES} /> },
   {
     title: "Who made the 3D models",
     body: (

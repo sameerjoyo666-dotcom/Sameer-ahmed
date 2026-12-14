@@ -87,8 +87,38 @@ export const DETAILED_PORTFOLIO =
 
 export const LINKEDIN = "https://www.linkedin.com/in/sameer-ahmed-nasrullah-49226a211"
 
-/** What people wrote about the work, word for word. */
-export const QUOTES = [
+export interface Quote {
+  words: string
+  by: string
+  role: string
+  source: string
+  href?: string
+}
+
+/** Reviews on Upwork, word for word. Where Upwork cut them short, they end in dots. */
+export const CLIENT_QUOTES: Quote[] = [
+  {
+    words: "Sameer really helped me set a vision for what the app should look like from colors and logos to images, fonts, and more. The wireframes he created were very helpful…",
+    by: "Maaz Fitter, FitterTech",
+    role: "Habit tracking app, 2025",
+    source: "Upwork",
+  },
+  {
+    words: "Sameer was AMAZING, he is really great with illustrator graphic designs, we was able to fix our logo, convert it to vector, build branding guidelines, and more. I totally recommend…",
+    by: "Reema Al-Kuwari, adeer",
+    role: "ERP platform, 2023 – 2024",
+    source: "Upwork",
+  },
+  {
+    words: "Sameer did an excellent job! He understood my requirements perfectly, did the work quickly, and the work was high quality. Great job!",
+    by: "Jeremy H",
+    role: "Infographic and pitch deck, 2021",
+    source: "Upwork",
+  },
+]
+
+/** From people he worked with, word for word. */
+export const TEAM_QUOTES: Quote[] = [
   {
     words:
       "Sameer is a hardworking and creative individual who consistently goes above and beyond in every project he takes on. During my time as his Marketing Manager, I found him to be professional, respectful, and collaborative. He worked well with his colleagues and demonstrated a strong commitment to delivering quality work. I would gladly recommend Sameer to any organization looking for a dedicated and creative team member.",
