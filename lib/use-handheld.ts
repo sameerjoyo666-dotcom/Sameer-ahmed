@@ -11,8 +11,8 @@ const subscribe = (changed: () => void) => {
 }
 
 /**
- * Phones and tablets. They close a page that holds too much graphics memory, so the 3D
- * sections load smaller pictures there and are taken down once scrolled well past.
+ * Phones and tablets. They close a page that holds too much graphics memory, so the photo
+ * globe is taken down there once scrolled well past, and the sheep map is not 3D.
  */
 export function useHandheld() {
   return useSyncExternalStore(

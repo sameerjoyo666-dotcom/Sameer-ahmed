@@ -109,9 +109,9 @@ const shade = (hex: string, by: number) => {
 
 /**
  * Paints two pictures of the land: `color`, and `mask`, whose green channel is water and
- * blue is anything sheep cannot eat. A lower `sharpness` makes smaller pictures.
+ * blue is anything sheep cannot eat.
  */
-export function paintLand(land: Land, sharpness = 1) {
+export function paintLand(land: Land) {
   const random = seeded(11)
   const unit = 1800 / (land.width * (1 + PAD * 2))
   const w = 1800
@@ -144,7 +144,7 @@ export function paintLand(land: Land, sharpness = 1) {
     for (let v = -0.06; v <= 1.06; v += 0.01) g.lineTo(X(along(points, v)), Y(v))
   }
 
-  const { canvas: color, g } = create(sharpness)
+  const { canvas: color, g } = create(1)
   g.fillStyle = "#6aa931"
   g.fillRect(0, 0, w, h)
   for (const field of FIELDS) {
@@ -249,7 +249,7 @@ export function paintLand(land: Land, sharpness = 1) {
   g.lineWidth = RIVER_WIDTH * unit
   g.stroke()
 
-  const { canvas: mask, g: m } = create(sharpness / 2)
+  const { canvas: mask, g: m } = create(0.5)
   m.fillStyle = "#000"
   m.fillRect(0, 0, w, h)
   m.globalCompositeOperation = "lighter"

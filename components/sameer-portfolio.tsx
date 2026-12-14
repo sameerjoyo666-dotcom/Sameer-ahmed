@@ -367,7 +367,7 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
             </h2>
             <p className="max-w-[360px] text-[13.5px] leading-relaxed text-[#475569]">
               Every sheep is a brand I&apos;ve worked on. Pick one to meet it.
-              <span className="hidden pointer-fine:inline"> Draw a loop on the grass to add yours.</span>
+              <span className="hidden sm:pointer-fine:inline"> Draw a loop on the grass to add yours.</span>
             </p>
           </div>
           <div className="mt-4 sm:mt-2">

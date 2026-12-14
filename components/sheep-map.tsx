@@ -14,6 +14,8 @@ import type {
 } from "@/components/sheep-map-scene"
 
 const Scene = dynamic(() => import("@/components/sheep-map-scene"), { ssr: false })
+/** Pictures instead of live 3D. Phones never download or start the 3D version. */
+const LiteScene = dynamic(() => import("@/components/sheep-map-lite"), { ssr: false })
 
 /** One sheep each. */
 const BRANDS: SheepTag[] = [
@@ -101,7 +103,7 @@ export function SheepMap() {
   const loopRef = React.useRef<SVGPathElement | null>(null)
   const farmRef = React.useRef<FarmHandle | null>(null)
   const light = useHandheld()
-  const near = useInView(stageRef, { margin: "600px 0px", once: !light })
+  const near = useInView(stageRef, { margin: "600px 0px", once: true })
   const visible = useInView(stageRef)
 
   const [selected, setSelected] = React.useState<SelectedSheep | null>(null)
@@ -165,6 +167,19 @@ export function SheepMap() {
   </ul>
   )
 
+  const shared = {
+    running: visible,
+    tags: BRANDS,
+    newTag: NEW_SHEEP,
+    land: phone ? TALL : WIDE,
+    speed,
+    reducedMotion,
+    handleRef: farmRef,
+    onSelect: setSelected,
+    onCount: setCount,
+    onBox: follow,
+  }
+
   return (
     <div
       onKeyDown={(event) => {
@@ -198,22 +213,11 @@ export function SheepMap() {
           <SceneBoundary
             fallback={plainList}
           >
-            <Scene
-              key={`${phone ? "phone" : "wide"}${losses}`}
-              light={light}
-              onLost={onLost}
-              running={visible}
-              tags={BRANDS}
-              newTag={NEW_SHEEP}
-              land={phone ? TALL : WIDE}
-              speed={speed}
-              reducedMotion={reducedMotion}
-              handleRef={farmRef}
-              onSelect={setSelected}
-              onCount={setCount}
-              onBox={follow}
-              onDraw={drawLoop}
-            />
+            {light ? (
+              <LiteScene key={phone ? "phone" : "wide"} {...shared} />
+            ) : (
+              <Scene key={`${phone ? "phone" : "wide"}${losses}`} {...shared} onLost={onLost} onDraw={drawLoop} />
+            )}
           </SceneBoundary>
         )}
 
