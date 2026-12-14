@@ -158,6 +158,4 @@ export const MODEL_CREDITS: { title: string; by: string; id: string; licence?: s
   { title: "Stylized Tropical Pack", by: "evolveduk", id: "27c1fe68c5fb4272a47eaa8972684a64", licence: "Sketchfab Standard" },
   { title: "Wall signs pack", by: "Pasha", id: "eb7b81b545614feaaa8d74217c1b8e97", licence: "Sketchfab Standard" },
   { title: "Free Stylized Streetlights, Lampost Set", by: "polarisdiamantis", id: "8c820a80db804626bb4a74afb808c15a", licence: "Sketchfab Standard" },
-  // Not for commercial use: ask the artist first, or leave the cottage out.
-  { title: "Painterly Cottage", by: "glenatron", id: "0772aec70d584c60a27000af5f6c1ef4", licence: "CC BY-NC 4.0" },
 ]

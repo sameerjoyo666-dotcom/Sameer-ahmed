@@ -586,8 +586,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     propAt("cone", x + 1.4, z + 2.2, 2, 0.5)
     prop("stop", "valley", -0.42, -(ROAD + 0.75), 0.4, 1.1, Math.PI + 0.5)
   }
-  // The valley: a tent, a cottage behind its gate, blossom and a small shrine by the tea house.
-  prop("cottage", "valley", 0.36, 8.6, 4.4)
+  // The valley: a tent, a house behind its gate, blossom and a small shrine by the tea house.
+  prop("oldhouse2", "valley", 0.36, 8.6, 4.4)
   prop("oldhouse", "valley", -0.36, 8.8, 3.2)
   prop("gatepost", "valley", 0.31, 4, 0.5, 0.42)
   prop("gatepost", "valley", 0.41, 4, 0.5, 0.42)

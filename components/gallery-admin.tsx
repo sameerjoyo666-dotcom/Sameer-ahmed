@@ -175,7 +175,7 @@ export function GalleryAdmin({ initial }: { initial: GalleryPhoto[] }) {
           <h1 className="text-[28px] font-bold tracking-[-0.03em]">Gallery</h1>
           {/* A full load, so the page picks up the latest images. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/#gallery" className="text-[14px] font-semibold text-[#0038FF] hover:underline">
+          <a href="/" className="text-[14px] font-semibold text-[#0038FF] hover:underline">
             View on site
           </a>
         </div>
