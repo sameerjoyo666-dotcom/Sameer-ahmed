@@ -3,6 +3,7 @@
 import * as React from "react"
 import dynamic from "next/dynamic"
 import { useInView } from "motion/react"
+import { useHandheld } from "@/lib/use-handheld"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
 import type {
   FarmHandle,
@@ -99,12 +100,16 @@ export function SheepMap() {
   const toolsRef = React.useRef<HTMLDivElement | null>(null)
   const loopRef = React.useRef<SVGPathElement | null>(null)
   const farmRef = React.useRef<FarmHandle | null>(null)
-  const near = useInView(stageRef, { margin: "600px 0px", once: true })
+  const light = useHandheld()
+  const near = useInView(stageRef, { margin: "600px 0px", once: !light })
   const visible = useInView(stageRef)
 
   const [selected, setSelected] = React.useState<SelectedSheep | null>(null)
   const [count, setCount] = React.useState(BRANDS.length)
   const [speed, setSpeed] = React.useState(1)
+  /** Times the browser took the graphics memory back. After a second time, show the list. */
+  const [losses, setLosses] = React.useState(0)
+  const onLost = React.useCallback(() => setLosses((n) => n + 1), [])
   const full = count >= MAX_SHEEP
 
   // The box and toolbar follow a walking sheep, so they are moved without re-rendering.
@@ -150,6 +155,16 @@ export function SheepMap() {
   const barButton =
     "min-h-11 rounded-full px-5 text-[13.5px] font-semibold transition-[background-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038FF] active:scale-[0.97]"
 
+  const plainList = (
+  <ul className="flex h-full flex-wrap content-center justify-center gap-3 p-6">
+    {BRANDS.map((brand) => (
+      <li key={brand.name} className="rounded-full bg-white px-4 py-2 text-[14px] font-medium">
+        {brand.name}
+      </li>
+    ))}
+  </ul>
+  )
+
   return (
     <div
       onKeyDown={(event) => {
@@ -178,20 +193,15 @@ export function SheepMap() {
           if (event.pointerType === "mouse") farmRef.current?.select(null)
         }}
       >
-        {near && (
+        {near && losses > 1 && plainList}
+        {near && losses < 2 && (
           <SceneBoundary
-            fallback={
-              <ul className="flex h-full flex-wrap content-center justify-center gap-3 p-6">
-                {BRANDS.map((brand) => (
-                  <li key={brand.name} className="rounded-full bg-white px-4 py-2 text-[14px] font-medium">
-                    {brand.name}
-                  </li>
-                ))}
-              </ul>
-            }
+            fallback={plainList}
           >
             <Scene
-              key={phone ? "phone" : "wide"}
+              key={`${phone ? "phone" : "wide"}${losses}`}
+              light={light}
+              onLost={onLost}
               running={visible}
               tags={BRANDS}
               newTag={NEW_SHEEP}
@@ -289,7 +299,7 @@ export function SheepMap() {
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 px-5">
+      <div className={`mt-5 flex flex-wrap items-center justify-center gap-2.5 px-5 ${losses > 1 ? "hidden" : ""}`}>
         <button
           type="button"
           disabled={full}

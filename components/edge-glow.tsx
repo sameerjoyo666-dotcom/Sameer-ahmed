@@ -122,8 +122,14 @@ function start(canvas: HTMLCanvasElement, still: boolean) {
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
+  // It moves slowly, so half the frames are enough on phones and save battery.
+  const gap = window.matchMedia("(pointer: coarse)").matches ? 30 : 0
+  let drawn = 0
   const loop = (now: number) => {
-    draw(now)
+    if (now - drawn >= gap) {
+      draw(now)
+      drawn = now
+    }
     frame = requestAnimationFrame(loop)
   }
   const resize = () => {
@@ -160,7 +166,7 @@ function start(canvas: HTMLCanvasElement, still: boolean) {
   }
 }
 
-/** A neon outline round the whole window. Sits over the page, under the menu. */
+/** A neon outline round the whole window. Sits over the page. */
 export function EdgeGlow() {
   const still = useReducedMotion()
   const ref = React.useRef<HTMLCanvasElement | null>(null)

@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { MacTopDock } from "@/components/mac-dock"
 import { EmojiHeadline } from "@/components/emoji-headline"
 import { CodeCta } from "@/components/code-cta"
 import { EdgeGlow } from "@/components/edge-glow"
@@ -113,13 +112,8 @@ const DETAILED_PORTFOLIO =
   "https://www.figma.com/design/DOm60Q1yfPUDrlbDcDEImH/Sameer-s-Portfolio?node-id=0-1&t=FbVVg8LZ4UlA7agW-1"
 
 export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
-  const [activeNav, setActiveNav] = React.useState("about")
-
   return (
     <div className="relative min-h-screen bg-[#F5F6FA] text-[#111216] selection:bg-[#0038FF] selection:text-white">
-      {/* macOS-style top floating magnification dock */}
-      <MacTopDock activeSection={activeNav} onNavigate={setActiveNav} />
-
       {/* Rest on any small piece for 1.5s and the spider takes it (rules in spider-pieces.ts) */}
       <SpiderThief />
 
@@ -129,7 +123,7 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
       {/* HERO — hover the headline to turn letters into emoji; profile card on the right */}
       <section
         id="top"
-        className="flex items-center overflow-hidden bg-white pt-28 pb-14 sm:pt-32 sm:pb-20 lg:min-h-svh lg:pt-24 lg:pb-12"
+        className="flex items-center overflow-hidden bg-white pt-14 pb-14 sm:pt-20 sm:pb-20 lg:min-h-svh lg:pt-12 lg:pb-12"
       >
         <div className="mx-auto flex w-full max-w-[1220px] flex-col gap-12 px-5 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <div className="lg:min-w-0 lg:flex-1">

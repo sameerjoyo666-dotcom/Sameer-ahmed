@@ -3,6 +3,7 @@
 import * as React from "react"
 import dynamic from "next/dynamic"
 import { animate, motion, useInView, useMotionValue, useTransform, type MotionValue } from "motion/react"
+import { useHandheld } from "@/lib/use-handheld"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
 import type { GlobeHandle, GlobePhoto, TilePose } from "@/components/photo-globe-scene"
 import { FRAME, frameAspect, largeSrc, smallSrc, type GalleryPhoto } from "@/lib/gallery-types"
@@ -73,7 +74,8 @@ export function PhotoGlobe({ photos: gallery }: { photos: GalleryPhoto[] }) {
   const sectionRef = React.useRef<HTMLElement | null>(null)
   const blurRef = React.useRef<HTMLCanvasElement | null>(null)
   const globeRef = React.useRef<GlobeHandle | null>(null)
-  const near = useInView(sectionRef, { margin: "600px 0px", once: true })
+  const light = useHandheld()
+  const near = useInView(sectionRef, { margin: "600px 0px", once: !light })
   const visible = useInView(sectionRef)
 
   const [inside, setInside] = React.useState(false)
@@ -221,6 +223,7 @@ export function PhotoGlobe({ photos: gallery }: { photos: GalleryPhoto[] }) {
             <Scene
               photos={photos}
               reducedMotion={reducedMotion}
+              light={light}
               running={visible}
               getProgress={getProgress}
               onInside={setInside}
@@ -317,9 +320,9 @@ function OpenPhoto({ photo, pose, byHover, open, reducedMotion, mouse, onToggle,
     )
     const width = height * aspect
     if (!byHover) return { height, width, x: 0, y: captioned ? window.innerHeight * -0.045 : 0 }
-    // Grow where the tile is: clear of the menu and the window edges, and always under the mouse.
+    // Grow where the tile is: clear of the window edges, and always under the mouse.
     const sideways = window.innerWidth / 2 - width / 2 - 20
-    const top = -window.innerHeight / 2 + height / 2 + 92
+    const top = -window.innerHeight / 2 + height / 2 + 24
     const bottom = window.innerHeight / 2 - height / 2 - (captioned ? 110 : 24)
     const under = (centre: number, pointer: number, length: number) =>
       clamp(centre, pointer - length / 2 + 24, pointer + length / 2 - 24)

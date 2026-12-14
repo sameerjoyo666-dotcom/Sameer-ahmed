@@ -490,11 +490,15 @@ function Globe({ photos, reducedMotion, getProgress, onInside, onPick, handleRef
   return <group ref={groupRef} />
 }
 
-export default function PhotoGlobeScene({ running, ...scene }: SceneProps & { running: boolean }) {
+export default function PhotoGlobeScene({
+  running,
+  light,
+  ...scene
+}: SceneProps & { running: boolean; light: boolean }) {
   return (
     <Canvas
       flat
-      dpr={[1, 2]}
+      dpr={[1, light ? 1.5 : 2]}
       frameloop={running ? "always" : "never"}
       camera={{ fov: FOV, near: 0.05, far: 60, position: [0, 0, 16] }}
     >

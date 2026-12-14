@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono, Newsreader, Quicksand } from "next/font/google"
 
 import "./globals.css"
+import { GoogleTag } from "@/components/google-tag"
 import { ThemeProvider } from "@/components/theme-provider"
 
 export const metadata: Metadata = {
@@ -44,6 +45,7 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>{children}</ThemeProvider>
+        <GoogleTag />
       </body>
     </html>
   )

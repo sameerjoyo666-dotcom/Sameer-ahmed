@@ -63,6 +63,10 @@ interface SceneProps extends FarmCallbacks {
   /** 1 is normal speed. */
   speed: number
   reducedMotion: boolean
+  /** Smaller pictures, for phones and tablets. */
+  light: boolean
+  /** The browser took the graphics memory back. */
+  onLost: () => void
   handleRef: React.RefObject<FarmHandle | null>
 }
 
@@ -249,10 +253,11 @@ interface EngineOptions {
   tags: SheepTag[]
   newTag: SheepTag
   reducedMotion: boolean
+  light: boolean
   callbacks: () => FarmCallbacks & { speed: number }
 }
 
-function createFarm({ root, lens, gl, land, tags, newTag, reducedMotion, callbacks }: EngineOptions) {
+function createFarm({ root, lens, gl, land, tags, newTag, reducedMotion, light, callbacks }: EngineOptions) {
   const canvas = gl.domElement
   const { width: W, depth: D } = land
   const trash: { dispose: () => void }[] = []
@@ -262,10 +267,14 @@ function createFarm({ root, lens, gl, land, tags, newTag, reducedMotion, callbac
   }
 
   // --- Land ------------------------------------------------------------------
-  const painted = paintLand(land)
+  const painted = paintLand(land, light ? 0.55 : 1)
   const toTexture = (source: HTMLCanvasElement) => {
     const texture = keep(new THREE.CanvasTexture(source))
-    texture.anisotropy = 8
+    texture.anisotropy = light ? 4 : 8
+    // Once it is on the graphics card, the drawing itself only takes up memory.
+    texture.onUpdate = () => {
+      source.width = source.height = 0
+    }
     return texture
   }
   const paint = toTexture(painted.color)
@@ -301,7 +310,7 @@ function createFarm({ root, lens, gl, land, tags, newTag, reducedMotion, callbac
   root.add(ground)
 
   // --- Solid things ------------------------------------------------------------
-  const ball = keep(new THREE.SphereGeometry(1, 14, 10))
+  const ball = keep(new THREE.SphereGeometry(1, light ? 10 : 14, light ? 7 : 10))
   const dummy = new THREE.Object3D()
   const tint = new THREE.Color()
   const solid = (count: number) => {
@@ -1050,7 +1059,7 @@ function createFarm({ root, lens, gl, land, tags, newTag, reducedMotion, callbac
   return { step, handle, dispose }
 }
 
-function Farm({ tags, newTag, land, speed, reducedMotion, handleRef, onSelect, onCount, onBox, onDraw }: SceneProps) {
+function Farm({ tags, newTag, land, speed, reducedMotion, light, onLost, handleRef, onSelect, onCount, onBox, onDraw }: SceneProps) {
   const rootRef = React.useRef<THREE.Group | null>(null)
   const engineRef = React.useRef<ReturnType<typeof createFarm> | null>(null)
   const callbacks = React.useRef({ speed, onSelect, onCount, onBox, onDraw })
@@ -1070,6 +1079,7 @@ function Farm({ tags, newTag, land, speed, reducedMotion, handleRef, onSelect, o
       tags,
       newTag,
       reducedMotion,
+      light,
       callbacks: () => callbacks.current,
     })
     engineRef.current = engine
@@ -1080,7 +1090,13 @@ function Farm({ tags, newTag, land, speed, reducedMotion, handleRef, onSelect, o
       callbacks.current.onSelect(null)
       engine.dispose()
     }
-  }, [tags, newTag, land, reducedMotion, gl, camera, handleRef])
+  }, [tags, newTag, land, reducedMotion, light, gl, camera, handleRef])
+
+  React.useEffect(() => {
+    const canvas = gl.domElement
+    canvas.addEventListener("webglcontextlost", onLost)
+    return () => canvas.removeEventListener("webglcontextlost", onLost)
+  }, [gl, onLost])
 
   useFrame((_, delta) => engineRef.current?.step(Math.min(delta, 0.05)))
 
@@ -1091,7 +1107,7 @@ export default function SheepMapScene({ running, ...scene }: SceneProps & { runn
   return (
     <Canvas
       flat
-      dpr={[1, 1.75]}
+      dpr={[1, scene.light ? 1.5 : 1.75]}
       frameloop={running ? "always" : "never"}
       camera={{ fov: FOV, near: 1, far: 220, position: [0, 45, 36] }}
     >

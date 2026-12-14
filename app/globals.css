@@ -105,7 +105,7 @@
   );
 }
 
-/* Above every section, below the dock (z-50). */
+/* Above every section. */
 .glass-layer {
   position: absolute;
   inset: 0;
