@@ -100,6 +100,9 @@ function layFire(canvas: HTMLCanvasElement) {
   return { start, stop }
 }
 
+/** The blocks of the loading bar. */
+const BLOCKS = 16
+
 interface LoadingPaperProps {
   label?: string
   /** How much has arrived, from 0 to 1. */
@@ -172,7 +175,14 @@ export function LoadingPaper({ label = "Loading the city", done, burn, reducedMo
         /* It grows a little as the city arrives, then opens as the paper catches fire. */
         .trip-orb { transform: scale(calc(0.82 + var(--done) * 0.18)) }
         .trip-alight .trip-orb { transform: scale(2.6); opacity: 0; transition: transform 0.9s cubic-bezier(0.5, -0.35, 0.8, 0.5), opacity 0.35s 0.5s }
+        .trip-bar { transition: opacity 0.3s }
+        .trip-alight .trip-bar { opacity: 0 }
+        .trip-block { background: linear-gradient(#ffcf6b, #f2994a); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.65), inset 0 -2px 0 rgb(150 70 20 / 0.28) }
         @media (prefers-reduced-motion: no-preference) {
+          .trip-block { animation: trip-block 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) both }
+          .trip-next { animation: trip-next 0.9s ease-in-out infinite }
+          @keyframes trip-block { from { transform: scale(0.3); opacity: 0 } }
+          @keyframes trip-next { 0%, 100% { opacity: 0.15 } 50% { opacity: 0.6 } }
           .trip-breath { animation: trip-breath 3.4s ease-in-out infinite }
           .trip-halo { animation: trip-halo 3.4s ease-in-out infinite }
           .trip-swirl { animation: trip-swirl 9s linear infinite }
@@ -193,6 +203,19 @@ export function LoadingPaper({ label = "Loading the city", done, burn, reducedMo
             <div className="trip-swirl absolute -inset-1/4 bg-[radial-gradient(circle_at_28%_34%,#ff8a5c,transparent_46%),radial-gradient(circle_at_74%_66%,#f5b921,transparent_48%)]" />
             <div className="trip-swirl-back absolute -inset-1/4 bg-[radial-gradient(circle_at_70%_26%,#59c2b1,transparent_40%),radial-gradient(circle_at_30%_78%,#fff3d9,transparent_44%)]" />
             <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_36%_28%,rgb(255_255_255/0.85),transparent_42%)]" />
+          </div>
+        </div>
+        {/* Like in a game: one block after another. */}
+        <div aria-hidden="true" className="trip-bar absolute top-1/2 left-1/2 mt-[150px] w-[min(300px,78vw)] -translate-x-1/2 md:mt-[180px]">
+          <div className="mb-2 flex items-baseline justify-between px-1 font-mono text-[13px] font-bold tracking-[0.12em] uppercase">
+            <span>Loading</span>
+            <span className="text-[17px] tracking-normal tabular-nums">{percent}%</span>
+          </div>
+          <div className="flex h-[26px] gap-[3px] rounded-[9px] border-[3px] border-[#3e281a] bg-[#fffaf0] p-[3px] shadow-[0_4px_0_rgb(62_40_26/0.22)]">
+            {Array.from({ length: BLOCKS }, (_, i) => {
+              const full = Math.floor((percent / 100) * BLOCKS + 0.001)
+              return <span key={i} className="flex-1 overflow-hidden rounded-[3px] bg-[#3e281a]/8">{i < full ? <span className="trip-block block size-full rounded-[3px]" /> : i === full && <span className="trip-next block size-full rounded-[3px] bg-[#f2994a] opacity-40" />}</span>
+            })}
           </div>
         </div>
       </div>

@@ -16,7 +16,7 @@ export function createKit(light: boolean) {
     shader.uniforms.waveFront = wave.front
     shader.uniforms.waveCentre = wave.centre
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float waveFront;\nuniform vec2 waveCentre;\nvarying float waveAway;")
+      .replace("#include <common>", "#include <common>\nuniform float waveFront;\nuniform vec2 waveCentre;\nvarying float waveAway;\nvarying float waveHigh;")
       .replace(
         "#include <project_vertex>",
         /* glsl */ `#include <project_vertex>
@@ -26,6 +26,7 @@ export function createKit(light: boolean) {
         #endif
         risen = modelMatrix * risen;
         waveAway = max(0.0, distance(risen.xz, waveCentre) - 2.2);
+        waveHigh = risen.y;
         if (waveFront < 1000.0 && risen.y > 0.12) {
           float grown = clamp((waveFront - waveAway) / 9.0, 0.0, 1.0) - 1.0;
           risen.y = 0.12 + (risen.y - 0.12) * (1.0 + 3.0 * grown * grown * grown + 2.0 * grown * grown);
@@ -34,7 +35,7 @@ export function createKit(light: boolean) {
         }`
       )
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float waveFront;\nvarying float waveAway;")
+      .replace("#include <common>", "#include <common>\nuniform float waveFront;\nvarying float waveAway;\nvarying float waveHigh;")
       .replace(
         "#include <opaque_fragment>",
         /* glsl */ `if (waveFront < 1000.0) {
@@ -42,7 +43,8 @@ export function createKit(light: boolean) {
           float past = waveFront - waveAway;
           vec3 drawn = dot(outgoingLight, vec3(0.3, 0.59, 0.11)) * vec3(0.92, 0.66, 0.42);
           outgoingLight = mix(drawn, outgoingLight, smoothstep(1.0, 6.0, past));
-          outgoingLight += vec3(1.0, 0.62, 0.16) * (exp(-pow((past - 2.5) / 1.5, 2.0)) * 1.1);
+          // It runs along the ground, and only brushes what stands on it.
+          outgoingLight += vec3(1.0, 0.62, 0.16) * (exp(-pow((past - 2.5) / 1.5, 2.0)) * mix(1.1, 0.12, smoothstep(0.3, 2.0, waveHigh)));
         }
         #include <opaque_fragment>`
       )
