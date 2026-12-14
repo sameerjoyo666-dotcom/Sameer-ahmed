@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { AnimatePresence, animate, motion, type Transition } from "motion/react"
+import { GLOW_EVENT } from "@/components/edge-glow"
 import { useReducedMotion } from "@/lib/use-reduced-motion"
 
 interface CodeCtaProps {
@@ -134,6 +135,7 @@ export function CodeCta({ href, label, code = "SAMEER" }: CodeCtaProps) {
     later(1000, () => {
       if (entered === code) {
         setView("done")
+        window.dispatchEvent(new Event(GLOW_EVENT))
         later(90, () => confettiRef.current && burst(confettiRef.current))
         later(620, () => {
           const opened = window.open(href, "_blank")

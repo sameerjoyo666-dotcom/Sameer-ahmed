@@ -358,7 +358,7 @@ export function SameerHangingCard({ cordLength = 54 }: SameerHangingCardProps) {
           role="button"
           tabIndex={0}
           aria-pressed={isFlipped}
-          aria-label="Sameer Ahmed interactive hanging profile card. Click to flip, or drag to pull on cord."
+          aria-label="Sameer Ahmed's profile card. Click to flip it, or drag it."
           onPointerEnter={() => setIsHovered(true)}
           onPointerLeave={handlePointerLeave}
           onPointerDown={handlePointerDown}
@@ -457,8 +457,8 @@ export function SameerHangingCard({ cordLength = 54 }: SameerHangingCardProps) {
 
                   {/* Top metadata */}
                   <div className="relative z-10 flex items-center justify-between text-[9.5px] font-semibold tracking-[0.15em] text-[#94a3b8] uppercase">
-                    <span>PORTFOLIO · STUDIO</span>
-                    <span className="text-[#0038FF]">#01</span>
+                    <span>Portfolio</span>
+                    <span className="text-[#0038FF]">Karachi</span>
                   </div>
 
                   {/* Portrait Box with Sameer's Blue Radial Glow + Portrait */}
@@ -495,7 +495,7 @@ export function SameerHangingCard({ cordLength = 54 }: SameerHangingCardProps) {
                       Sameer Ahmed
                     </h3>
                     <p className="mt-0.5 text-[12px] text-[#64748b]">
-                      UI/UX &amp; Brand Designer · AI-Driven
+                      UI/UX and brand designer
                     </p>
                   </div>
 
@@ -557,8 +557,8 @@ export function SameerHangingCard({ cordLength = 54 }: SameerHangingCardProps) {
                     />
 
                     <div className="relative z-10 flex items-center justify-between text-[9.5px] font-semibold tracking-[0.14em] text-[#64748b] uppercase">
-                      <span>PROFILE · 01</span>
-                      <span>KARACHI · PK</span>
+                      <span>Profile</span>
+                      <span>Karachi</span>
                     </div>
 
                     <div className="relative z-10 mt-3.5 flex items-center gap-3">
@@ -584,32 +584,32 @@ export function SameerHangingCard({ cordLength = 54 }: SameerHangingCardProps) {
                           Sameer Ahmed
                         </h3>
                         <p className="truncate text-[11px] text-[#475569]">
-                          Graphics · UI/UX · AI Designer
+                          UI/UX and brand designer
                         </p>
                       </div>
                     </div>
 
                     <p className="relative z-10 mt-3.5 text-[11.5px] leading-[1.48] text-[#334155]">
-                      Pairing design craft with AI workflows &amp; vibe coding to ship
-                      mobile-first products, brand systems &amp; motion faster.
+                      I design apps, websites and brands. I also do motion and print, and I
+                      build websites with AI coding tools.
                     </p>
 
                     <div className="relative z-10 mt-3.5 border-t border-black/[0.08] pt-3">
                       <div className="text-[8.5px] font-semibold tracking-[0.14em] text-[#64748b] uppercase">
-                        KEY HIGHLIGHTS
+                        Recent work
                       </div>
                       <ul className="mt-2 space-y-1.5 text-[11px] text-[#1e293b]">
                         <li className="flex items-center justify-between">
-                          <span>Silk Crafts · SaaS UI</span>
-                          <span className="font-semibold text-[#0038FF]">200+ Screens</span>
+                          <span>Silk Crafts · SaaS platform</span>
+                          <span className="font-semibold text-[#0038FF]">200+ screens</span>
                         </li>
                         <li className="flex items-center justify-between">
-                          <span>Chalo Tech · Mobile App</span>
-                          <span className="font-semibold text-[#0038FF]">60+ Screens</span>
+                          <span>Chalo · Mobile app</span>
+                          <span className="font-semibold text-[#0038FF]">60+ screens</span>
                         </li>
                         <li className="flex items-center justify-between">
-                          <span>Backtech · US Brands</span>
-                          <span className="font-semibold text-[#0038FF]">2026–Present</span>
+                          <span>Backtech · US brands</span>
+                          <span className="font-semibold text-[#0038FF]">2026 to now</span>
                         </li>
                       </ul>
                     </div>
@@ -617,7 +617,7 @@ export function SameerHangingCard({ cordLength = 54 }: SameerHangingCardProps) {
                     <div className="relative z-10 mt-auto flex items-end justify-between border-t border-black/[0.08] pt-3">
                       <div className="min-w-0 pr-2">
                         <div className="text-[8.5px] font-semibold tracking-[0.14em] text-[#64748b] uppercase">
-                          LET&apos;S CONNECT
+                          Contact
                         </div>
                         <div className="mt-0.5 truncate text-[10.5px] font-semibold text-[#111216]">
                           sameerahmednasrullah@gmail.com

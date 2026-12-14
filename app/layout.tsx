@@ -5,9 +5,9 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 
 export const metadata: Metadata = {
-  title: "Sameer Ahmed — Graphics, UI/UX & AI-Driven Designer",
+  title: "Sameer Ahmed, UI/UX and brand designer",
   description:
-    "Portfolio of Sameer Ahmed — 6+ years designing SaaS products, mobile apps, brand systems, motion graphics, and AI-driven digital experiences.",
+    "UI/UX and brand designer in Karachi. Apps, websites, logos, packaging and print for Silk Crafts, Chalo, Backtech and others since 2019.",
 }
 
 const fontSans = Geist({

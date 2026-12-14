@@ -35,7 +35,7 @@ const LINES: BioLine[] = [
   {
     lead: "I made",
     color: "#ffb3d4",
-    options: ["200+ SaaS screens", "60+ app screens", "10+ brand systems", "a playable 2D game", "5+ event campaigns"],
+    options: ["200+ SaaS screens", "60+ app screens", "menus and brochures", "a playable 2D game", "5+ event campaigns"],
   },
 ]
 

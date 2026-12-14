@@ -4,6 +4,7 @@ import * as React from "react"
 import { MacTopDock } from "@/components/mac-dock"
 import { EmojiHeadline } from "@/components/emoji-headline"
 import { CodeCta } from "@/components/code-cta"
+import { EdgeGlow } from "@/components/edge-glow"
 import { ContactLine } from "@/components/contact-line"
 import { WorkBio } from "@/components/work-bio"
 import { PhotoGlobe } from "@/components/photo-globe"
@@ -11,33 +12,30 @@ import { SheepMap } from "@/components/sheep-map"
 import type { GalleryPhoto } from "@/lib/gallery-types"
 import { SpiderThief } from "@/components/spider-thief"
 import { SameerHangingCard } from "@/components/sameer-hanging-card"
-import { PaletteIcon } from "@/components/icons/palette-icon"
-import { CodeIcon } from "@/components/icons/code-icon"
 import { GlobeIcon } from "@/components/icons/globe-icon"
 import { FileTextIcon } from "@/components/icons/file-text-icon"
-import { LayersIcon } from "@/components/icons/layers-icon"
 
 const WORKS = [
-  { title: "Silk Crafts SaaS Platform", client: "Silk Crafts Inc · Remote", period: "2023 – 2024" },
-  { title: "Chalo Mobile App & Vibe-Coded Web", client: "Chalo Technologies Pvt.", period: "2025 – 2026" },
-  { title: "US Multi-Brand Creative & Campaigns", client: "Backtech · The Paleta Bar · Prepaid Recon", period: "2026 – Present" },
-  { title: "Adventure of Indus — 2D Unity Game", client: "Final Year Project · Univ. of Sindh", period: "2025" },
-  { title: "Visual Identities, Packaging & Marks", client: "Great View LLC · Purelane · MedPlus · My Gulf", period: "2020 – 2024" },
-  { title: "National NGO Campaign Ecosystems", client: "DES Pakistan · Indus Advertising", period: "2019 – 2023" },
+  { title: "Silk Crafts SaaS platform", client: "Silk Crafts Inc · Remote", period: "2023 – 2024" },
+  { title: "Chalo mobile app and website", client: "Chalo Technologies Pvt.", period: "2025 – 2026" },
+  { title: "Campaigns for US brands", client: "Backtech · The Paleta Bar · Prepaid Recon", period: "2026 – Present" },
+  { title: "Adventure of Indus, a 2D Unity game", client: "Final-year project · University of Sindh", period: "2025" },
+  { title: "Logos, visual identities and packaging", client: "Great View LLC · Purelane · MedPlus · My Gulf", period: "2020 – 2024" },
+  { title: "NGO campaigns and agency print", client: "DES Pakistan · Indus Advertising", period: "2019 – 2023" },
 ]
 
 const CAPABILITIES = [
-  { num: "01", title: "Brand Identity", desc: "Cohesive visual systems, typography, color & guidelines." },
-  { num: "02", title: "Logo Design", desc: "Memorable marks, wordmarks & scalable brand signatures." },
-  { num: "03", title: "Packaging Design", desc: "Structural concepts, label systems & retail shelf presence." },
-  { num: "04", title: "Social Media", desc: "Campaign visuals, paid Meta creatives & editorial calendars." },
-  { num: "05", title: "Website & Product UI", desc: "Mobile-first SaaS & landing experiences built to convert." },
-  { num: "06", title: "Print Design", desc: "Press-ready menus, brochures, event collateral & vinyl." },
-  { num: "07", title: "Motion Graphics", desc: "Interactive JSON/Lottie splash animations & video edits." },
-  { num: "08", title: "Character Design", desc: "Expressive original characters and stylized illustrations." },
-  { num: "09", title: "Storyboarding", desc: "Narrative pacing for launch reels, ads & interactive flows." },
-  { num: "10", title: "Game Assets & UI", desc: "2D environments, props, HUDs & playable Unity scenes." },
-  { num: "11", title: "AI-Driven Workflows", desc: "Vibe coding & AI tooling to ship polished work faster." },
+  { num: "01", title: "Brand identity", desc: "Great View, Purelane, MedPlus and My Gulf." },
+  { num: "02", title: "Logo design", desc: "Wordmarks and symbols that still read at small sizes." },
+  { num: "03", title: "Packaging", desc: "Labels and pack structure for retail." },
+  { num: "04", title: "Social media", desc: "Campaign posts, paid Meta ads and content calendars." },
+  { num: "05", title: "Website and product UI", desc: "200+ screens for Silk Crafts, 60+ for the Chalo app." },
+  { num: "06", title: "Print", desc: "Menus, brochures, event material and vinyl, ready for press." },
+  { num: "07", title: "Motion graphics", desc: "Splash animations in Lottie/JSON, and video editing." },
+  { num: "08", title: "Character design", desc: "Original characters and illustrations." },
+  { num: "09", title: "Storyboarding", desc: "Launch reels, ads and interactive flows." },
+  { num: "10", title: "Game art and UI", desc: "2D environments, props and HUDs in Unity." },
+  { num: "11", title: "AI coding tools", desc: "I used them to build the Chalo website." },
 ]
 
 const EXPERIENCE = [
@@ -46,58 +44,58 @@ const EXPERIENCE = [
     role: "Graphic Designer & Video Editor",
     company: "Backtech · Onsite (USA Brands)",
     detail:
-      "Managing creative across Prepaid Recon, The Paleta Bar (Houston), and Backtech — US event print, social campaigns, outbound marketing visuals, and website UX audits.",
+      "I design for three US brands: Prepaid Recon, The Paleta Bar in Houston, and Backtech itself. The work is event print, social campaigns, outbound marketing and website UX audits.",
   },
   {
     period: "2025 – 2026",
     role: "Social Media Manager & UI/UX Designer",
     company: "Chalo Technologies Pvt. · Onsite",
     detail:
-      "Designed the 60+ screen Chalo mobile app from scratch with user testing, built JSON/splash animations, shipped the vibe-coded website, and managed billboards & paid Meta ads.",
+      "I designed the Chalo mobile app from scratch, more than 60 screens, and tested it with users. I also made its splash animations, built the website with AI coding tools, and ran the billboards and paid Meta ads.",
   },
   {
     period: "2023 – 2024",
     role: "UI/UX Product Designer",
     company: "Silk Crafts Inc · Remote",
     detail:
-      "Delivered 200+ screens across web, iOS, and Android for a SaaS platform following Material Design and Apple HIG, improving onboarding clarity.",
+      "I designed more than 200 screens for a SaaS platform on web, iOS and Android, and made its onboarding clearer. The apps follow Material Design and Apple's guidelines.",
   },
   {
     period: "2022 – 2023",
     role: "Senior Graphic Designer",
     company: "DES Pakistan (NGO) · Onsite",
     detail:
-      "Owned digital assets and end-to-end event graphics (logos, badges, shirts, letterheads) across 5+ major national campaign events.",
+      "I made the graphics for more than five national campaign events: logos, badges, shirts, letterheads and everything digital.",
   },
   {
     period: "2020 – 2021",
     role: "Print Designer",
     company: "My Gulf Printing · Freelance",
     detail:
-      "Delivered brand identities, logos, guidelines, menus, brochures, and social kits for 10+ clients end-to-end.",
+      "I designed logos, brand guidelines, menus, brochures and social posts for more than ten clients.",
   },
   {
     period: "2019 – 2020",
     role: "Junior Graphics Designer",
     company: "Indus Advertising Agency · Remote",
     detail:
-      "Produced print-ready menus, business cards, and promotional assets under tight agency turnaround times.",
+      "I made menus, business cards and promotional print, usually on short agency deadlines.",
   },
 ]
 
 const SERVICES = [
-  { num: "01", title: "Brand Identity", desc: "Visual language systems built to scale cleanly across digital and print." },
-  { num: "02", title: "Logo Design", desc: "Distinctive wordmarks and symbols engineered for instant recall." },
-  { num: "03", title: "Social Media Design", desc: "Scroll-stopping campaign creatives and Meta ad sets." },
-  { num: "04", title: "Packaging Design", desc: "Labels and tactile packaging built to stand out on shelves." },
-  { num: "05", title: "Website & App UI", desc: "Clean, responsive interfaces grounded in user testing and HIG." },
-  { num: "06", title: "Print Design", desc: "Event collateral, billboards, vinyl wraps, and press-ready layouts." },
-  { num: "07", title: "Pitch Deck Design", desc: "Sharp narrative decks that communicate clarity slide by slide." },
-  { num: "08", title: "Company Profiles", desc: "Polished corporate documents that introduce brands with confidence." },
-  { num: "09", title: "Creative Direction", desc: "Cohesive art direction guiding campaigns from concept to launch." },
-  { num: "10", title: "Illustration", desc: "Custom editorial art, characters, and expressive visual worlds." },
-  { num: "11", title: "Motion & JSON", desc: "Micro-interactions, splash screens, and snappy motion edits." },
-  { num: "12", title: "AI & Vibe Prototyping", desc: "Rapid interactive prototypes combining design craft with AI speed." },
+  { num: "01", title: "Brand identity", desc: "A logo, colours, type and the guidelines to use them." },
+  { num: "02", title: "Logo design", desc: "A wordmark, a symbol, or both." },
+  { num: "03", title: "Social media design", desc: "Campaign posts and Meta ad sets." },
+  { num: "04", title: "Packaging design", desc: "Labels and packs for shop shelves." },
+  { num: "05", title: "Website and app UI", desc: "Responsive screens, tested with users." },
+  { num: "06", title: "Print design", desc: "Event material, billboards and vinyl wraps, ready for press." },
+  { num: "07", title: "Pitch decks", desc: "Slides that explain your idea in order, one point at a time." },
+  { num: "08", title: "Company profiles", desc: "A document that says who you are and what you do." },
+  { num: "09", title: "Creative direction", desc: "One look for the whole campaign, from concept to launch." },
+  { num: "10", title: "Illustration", desc: "Editorial art and characters." },
+  { num: "11", title: "Motion", desc: "Splash screens, small interface animations and video edits." },
+  { num: "12", title: "Prototypes", desc: "Working prototypes, built with AI coding tools." },
 ]
 
 const CERTIFICATES = [
@@ -124,6 +122,9 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
 
       {/* Rest on any small piece for 1.5s and the spider takes it (rules in spider-pieces.ts) */}
       <SpiderThief />
+
+      {/* Neon outline round the window */}
+      <EdgeGlow />
 
       {/* HERO — hover the headline to turn letters into emoji; profile card on the right */}
       <section
@@ -155,7 +156,7 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
         />
         <div className="relative mx-auto flex max-w-[1220px] flex-col items-center justify-center px-6 text-center select-none">
           <span className="font-serif text-[20px] italic tracking-wide text-[#111216]/80 sm:text-[24px]">
-            Clients Work
+            Client work
           </span>
           <div data-spider className="relative mt-1 leading-[0.88] font-black tracking-[-0.04em] uppercase">
             <span
@@ -213,18 +214,13 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
         <div className="mx-auto max-w-[1220px] px-5 sm:px-10">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
-              <div className="flex items-center gap-2 text-[10.5px] font-semibold tracking-[0.18em] text-[#475569] uppercase">
-                <LayersIcon size={14} color="#0038FF" trigger="hover" />
-                <span>Capabilities</span>
-              </div>
-              <h2 className="mt-2.5 text-[clamp(28px,8.4vw,32px)] font-bold tracking-[-0.03em] leading-[1.15] text-[#111216] sm:text-[42px]">
-                One Creative Mind.{" "}
-                <span className="text-[#0038FF]">Multiple Disciplines.</span>
+              <h2 className="text-[clamp(28px,8.4vw,32px)] font-bold tracking-[-0.03em] leading-[1.15] text-[#111216] sm:text-[42px]">
+                What I can do
               </h2>
             </div>
             <p className="max-w-[360px] text-[13.5px] leading-relaxed text-[#475569]">
-              From brand marks and print packaging to 200-screen SaaS apps and
-              AI-assisted vibe coding.
+              Mostly brand, print and product UI. Also motion, characters and one 2D
+              game.
             </p>
           </div>
 
@@ -254,7 +250,7 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
             <div className="rounded-2xl border border-black/[0.08] bg-white shadow-[0_10px_30px_-18px_rgba(15,23,42,0.25)] p-5 sm:p-6 lg:col-span-5" data-spider="group">
               <div className="flex items-center gap-2 text-[10.5px] font-semibold tracking-[0.16em] text-[#0038FF] uppercase">
                 <GlobeIcon size={15} color="#0038FF" trigger="hover" />
-                <span>Education &amp; Languages</span>
+                <span>Education and languages</span>
               </div>
               <div className="mt-4 space-y-4">
                 <div>
@@ -289,7 +285,7 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
             <div className="rounded-2xl border border-black/[0.08] bg-white shadow-[0_10px_30px_-18px_rgba(15,23,42,0.25)] p-5 sm:p-6 lg:col-span-7">
               <div className="flex items-center gap-2 text-[10.5px] font-semibold tracking-[0.16em] text-[#047857] uppercase">
                 <FileTextIcon size={15} color="#047857" trigger="hover" />
-                <span>Verified Certificates</span>
+                <span>Certificates</span>
               </div>
               <div className="mt-4 divide-y divide-black/[0.06]">
                 {CERTIFICATES.map((cert) => (
@@ -323,16 +319,12 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
         <div className="mx-auto grid max-w-[1220px] grid-cols-1 gap-8 px-5 sm:gap-10 sm:px-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <div className="lg:sticky lg:top-28">
-              <div className="flex items-center gap-2 text-[10.5px] font-semibold tracking-[0.18em] text-[#475569] uppercase">
-                <CodeIcon size={14} color="#0038FF" trigger="hover" />
-                <span>Career</span>
-              </div>
-              <h2 className="mt-2.5 text-[clamp(28px,8.4vw,32px)] font-bold tracking-[-0.03em] leading-[1.15] text-[#111216] sm:text-[40px]">
-                Experience &amp; Growth
+              <h2 className="text-[clamp(28px,8.4vw,32px)] font-bold tracking-[-0.03em] leading-[1.15] text-[#111216] sm:text-[40px]">
+                Where I&apos;ve worked
               </h2>
               <p className="mt-3 text-[13.5px] leading-relaxed text-[#475569]">
-                6+ years progressing from agency print production to SaaS product
-                UI, mobile apps, and multi-brand US creative direction.
+                I started in agency print in 2019. Since then I&apos;ve moved into SaaS
+                products, mobile apps and work for US brands.
               </p>
             </div>
           </div>
@@ -398,17 +390,13 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
         <div className="mx-auto max-w-[1220px] px-5 sm:px-10">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div>
-              <div className="flex items-center gap-2 text-[10.5px] font-semibold tracking-[0.18em] text-[#475569] uppercase">
-                <PaletteIcon size={14} color="#0038FF" trigger="hover" />
-                <span>Services</span>
-              </div>
-              <h2 className="mt-2.5 max-w-[540px] text-[clamp(28px,8.4vw,32px)] font-bold tracking-[-0.03em] leading-[1.12] text-[#111216] sm:text-[42px]">
-                Creative Services, Built Around Your Vision.
+              <h2 className="max-w-[540px] text-[clamp(28px,8.4vw,32px)] font-bold tracking-[-0.03em] leading-[1.12] text-[#111216] sm:text-[42px]">
+                What you can hire me for
               </h2>
             </div>
             <p className="max-w-[340px] text-[13.5px] leading-relaxed text-[#475569]">
-              Clear, thoughtful craft across every touchpoint that shapes how
-              your brand looks, feels, and converts.
+              Press any of these to email me about it. If your project isn&apos;t on the
+              list, ask anyway.
             </p>
           </div>
 
@@ -434,7 +422,7 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
                   )}`}
                   className="inline-flex min-h-11 items-center gap-1.5 text-[10.5px] sm:mt-6 sm:min-h-0 font-semibold tracking-[0.14em] text-[#0038FF] uppercase transition-colors group-hover:text-[#111216]"
                 >
-                  <span>Discuss</span>
+                  <span>Email me</span>
                   <span aria-hidden="true">↗</span>
                 </a>
               </div>
@@ -459,9 +447,12 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
         <div className="mx-auto max-w-[1220px]">
           <div className="flex flex-col justify-between gap-5 border-b border-white/20 pb-8 sm:gap-8 sm:pb-12 md:flex-row md:items-end">
             <div>
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-white/85 uppercase">
-                Let&apos;s build something memorable
-              </p>
+              <a
+                href="mailto:sameerahmednasrullah@gmail.com"
+                className="inline-flex min-h-11 items-center text-[14px] font-medium text-white/90 hover:text-white hover:underline sm:min-h-0 sm:text-[13px]"
+              >
+                Email me about your project
+              </a>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[14px] sm:text-[13px] font-medium text-white/90">
