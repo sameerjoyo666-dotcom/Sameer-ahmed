@@ -109,7 +109,7 @@ const HEADLINE = ["Hello! I'm", "Sameer Ahmed."]
 
 /** Where the hero button goes. */
 const DETAILED_PORTFOLIO =
-  "https://www.figma.com/design/DOm60Q1yfPUDrlbDcDEImH/Sameer-s-Portfolio?node-id=0-1&t=FbVVg8LZ4UlA7agW-1"
+  "https://www.figma.com/design/DOm60Q1yfPUDrlbDcDEImH/Sameer-s-Portfolio?node-id=2003-2&t=VwNOA8jnj0I83uFM-1"
 
 export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
   return (
