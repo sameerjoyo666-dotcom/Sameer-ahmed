@@ -105,6 +105,8 @@ const BLOCKS = 16
 
 interface LoadingPaperProps {
   label?: string
+  /** Something to read while it loads. */
+  children?: React.ReactNode
   /** How much has arrived, from 0 to 1. */
   done: number
   /** Everything is here: the paper burns away. */
@@ -116,7 +118,7 @@ interface LoadingPaperProps {
 }
 
 /** A blank page with one soft light on it, breathing while the city loads. */
-export function LoadingPaper({ label = "Loading the city", done, burn, reducedMotion, onAlight, onBurnt }: LoadingPaperProps) {
+export function LoadingPaper({ label = "Loading the city", children, done, burn, reducedMotion, onAlight, onBurnt }: LoadingPaperProps) {
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
   const orbRef = React.useRef<HTMLDivElement | null>(null)
@@ -175,8 +177,8 @@ export function LoadingPaper({ label = "Loading the city", done, burn, reducedMo
         /* It grows a little as the city arrives, then opens as the paper catches fire. */
         .trip-orb { transform: scale(calc(0.82 + var(--done) * 0.18)) }
         .trip-alight .trip-orb { transform: scale(2.6); opacity: 0; transition: transform 0.9s cubic-bezier(0.5, -0.35, 0.8, 0.5), opacity 0.35s 0.5s }
-        .trip-bar { transition: opacity 0.3s }
-        .trip-alight .trip-bar { opacity: 0 }
+        .trip-bar, .trip-words { transition: opacity 0.3s }
+        .trip-alight .trip-bar, .trip-alight .trip-words { opacity: 0 }
         .trip-block { background: linear-gradient(#ffcf6b, #f2994a); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.65), inset 0 -2px 0 rgb(150 70 20 / 0.28) }
         @media (prefers-reduced-motion: no-preference) {
           .trip-block { animation: trip-block 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) both }
@@ -219,6 +221,7 @@ export function LoadingPaper({ label = "Loading the city", done, burn, reducedMo
           </div>
         </div>
       </div>
+      {children && <div className="trip-words absolute inset-0 text-center">{children}</div>}
     </div>
   )
 }

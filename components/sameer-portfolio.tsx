@@ -457,7 +457,7 @@ export function SameerPortfolio({ photos }: { photos: GalleryPhoto[] }) {
                 +92 3480349491
               </a>
               <a
-                href="https://www.linkedin.com/in/sameerahmednasurllah"
+                href="https://www.linkedin.com/in/sameer-ahmed-nasrullah-49226a211"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex min-h-11 items-center hover:text-white hover:underline sm:min-h-0"

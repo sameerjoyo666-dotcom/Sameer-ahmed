@@ -53,7 +53,7 @@ const TARGETS: ContactTarget[] = [
     label: "LinkedIn",
     action: "Open LinkedIn profile",
     part: "sameerahmednasrullah",
-    href: "https://www.linkedin.com/in/sameerahmednasurllah",
+    href: "https://www.linkedin.com/in/sameer-ahmed-nasrullah-49226a211",
     external: true,
     icon: (
       <>

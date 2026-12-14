@@ -1,11 +1,11 @@
-import { CAPABILITIES, CERTIFICATES, EXPERIENCE, MODEL_CREDITS, SERVICES } from "@/components/trip/content"
+import { CAPABILITIES, CERTIFICATES, EXPERIENCE, LINKEDIN, MODEL_CREDITS, QUOTES, SERVICES } from "@/components/trip/content"
 import type { TourCard } from "@/components/trip/shop-tour"
 
 const EMAIL = "sameerahmednasrullah@gmail.com"
 
 const LINK = "inline-flex min-h-11 items-center font-medium text-[#111216] hover:underline focus-visible:outline-2 focus-visible:outline-[#0038FF]"
 const ACTION =
-  "inline-flex min-h-12 items-center rounded-full bg-[#0038FF] px-6 text-[16px] font-semibold text-white hover:bg-[#002bc4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038FF]"
+  "inline-flex min-h-12 items-center rounded-full px-6 text-[16px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038FF]"
 
 /** A short list, with a line of text under each name. */
 function Points({ items }: { items: { title: string; desc: string }[] }) {
@@ -91,19 +91,50 @@ export const CHAI: TourCard[] = [
     note: "Tell me what you're making and when you need it.",
     body: (
       <div className="flex flex-col items-start">
-        <a href={`mailto:${EMAIL}`} className={`${ACTION} mb-2`}>
-          Email me
-        </a>
+        <div className="mb-2 flex flex-wrap gap-2">
+          <a href={`mailto:${EMAIL}`} className={`${ACTION} bg-[#0038FF] hover:bg-[#002bc4]`}>
+            Email me
+          </a>
+          <a href="https://wa.me/923480349491" target="_blank" rel="noreferrer" className={`${ACTION} bg-[#137a45] hover:bg-[#0f6237]`}>
+            WhatsApp
+          </a>
+        </div>
         <a href={`mailto:${EMAIL}`} className={`${LINK} break-all`}>
           {EMAIL}
         </a>
         <a href="tel:+923480349491" className={LINK}>
           +92 348 0349491
         </a>
-        <a href="https://www.linkedin.com/in/sameerahmednasurllah" target="_blank" rel="noreferrer" className={LINK}>
-          LinkedIn
-        </a>
+        <div className="flex flex-wrap gap-x-6">
+          <a href={LINKEDIN} target="_blank" rel="noreferrer" className={LINK}>
+            LinkedIn
+          </a>
+          <a href="/Sameer-Ahmed-CV.pdf" download className={LINK}>
+            Download my CV
+          </a>
+        </div>
       </div>
+    ),
+  },
+  {
+    title: "What people say",
+    body: (
+      <ul className="space-y-6">
+        {QUOTES.map(({ words, by, role, source, href }) => (
+          <li key={by}>
+            <figure>
+              <figcaption className="text-[14.5px]">
+                <span className="block font-semibold text-[#111216]">{by}</span>
+                {role},{" "}
+                <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                  on {source}
+                </a>
+              </figcaption>
+              <blockquote className="mt-3 text-[16px] leading-relaxed text-[#111216]">“{words}”</blockquote>
+            </figure>
+          </li>
+        ))}
+      </ul>
     ),
   },
   {

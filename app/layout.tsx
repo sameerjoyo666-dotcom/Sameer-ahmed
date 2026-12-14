@@ -3,12 +3,18 @@ import { Geist, Geist_Mono, Newsreader, Quicksand } from "next/font/google"
 
 import "./globals.css"
 import { GoogleTag } from "@/components/google-tag"
+import { SITE } from "@/lib/site"
 import { ThemeProvider } from "@/components/theme-provider"
 
+const title = "Sameer Ahmed, UI/UX and brand designer"
+const description = "UI/UX and brand designer in Karachi. Apps, websites, logos, packaging and print for Silk Crafts, Chalo, Backtech and others since 2019."
+
 export const metadata: Metadata = {
-  title: "Sameer Ahmed, UI/UX and brand designer",
-  description:
-    "UI/UX and brand designer in Karachi. Apps, websites, logos, packaging and print for Silk Crafts, Chalo, Backtech and others since 2019.",
+  metadataBase: new URL(SITE),
+  title,
+  description,
+  openGraph: { type: "website", siteName: "Sameer Ahmed", title, description, url: "/" },
+  twitter: { card: "summary_large_image", title, description },
 }
 
 const fontSans = Geist({

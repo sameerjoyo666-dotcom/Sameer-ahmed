@@ -85,6 +85,20 @@ export const CERTIFICATES = [
 export const DETAILED_PORTFOLIO =
   "https://www.figma.com/design/DOm60Q1yfPUDrlbDcDEImH/Sameer-s-Portfolio?node-id=2003-2&t=VwNOA8jnj0I83uFM-1"
 
+export const LINKEDIN = "https://www.linkedin.com/in/sameer-ahmed-nasrullah-49226a211"
+
+/** What people wrote about the work, word for word. */
+export const QUOTES = [
+  {
+    words:
+      "Sameer is a hardworking and creative individual who consistently goes above and beyond in every project he takes on. During my time as his Marketing Manager, I found him to be professional, respectful, and collaborative. He worked well with his colleagues and demonstrated a strong commitment to delivering quality work. I would gladly recommend Sameer to any organization looking for a dedicated and creative team member.",
+    by: "Babar Ahmed",
+    role: "My former Marketing Manager",
+    source: "LinkedIn",
+    href: `${LINKEDIN}/details/recommendations/`,
+  },
+]
+
 /** The licences of these models ask for the maker's name and a link. */
 export const MODEL_CREDITS: { title: string; by: string; id: string; licence?: string }[] = [
   { title: "Cafe House", by: "reightar", id: "cff33d40499f4445a9c55f3a381b2263" },

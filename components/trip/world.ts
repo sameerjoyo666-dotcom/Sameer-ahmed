@@ -88,6 +88,8 @@ export interface WorldHandle {
   steer: (x: number, y: number) => void
   /** The scroll position that matches where the rickshaw is now. */
   scrollHere: () => number
+  /** On its way to this stop: the shops it passes do not count. */
+  rideTo: (stop: StopId) => void
 }
 
 interface WorldOptions {
@@ -952,9 +954,21 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   for (const crop of Object.values(crops)) sow(crop.shape, colored, crop.at, 14, true)
   /** What only grows far away, and can come after the start. */
   const later: (() => void)[] = []
+  /** Three trees that share their bark and leaves come in one file. */
+  const desert: { name: string; ready: (model: THREE.Object3D) => void }[] = []
+  const fetchTree = (kind: string, ready: (model: THREE.Object3D) => void) => {
+    if (!kind.startsWith("desert")) return fetchModel(kind, ready)
+    if (desert.push({ name: kind, ready }) > 1) return
+    fetchModel("desert", (model) => {
+      for (const { name, ready } of desert) {
+        const tree = model.getObjectByName(name)
+        if (tree) ready(tree)
+      }
+    })
+  }
   for (const [kind, at] of Object.entries(grown)) {
-    const first = at.some((matrix) => matrix.elements[14] < 62)
-    const grow = () => fetchModel(kind, (model) => {
+    const first = kind.startsWith("desert") || at.some((matrix) => matrix.elements[14] < 50)
+    const grow = () => fetchTree(kind, (model) => {
       model.updateMatrixWorld(true)
       model.traverse((part) => {
         if (!(part instanceof THREE.Mesh)) return
@@ -1518,6 +1532,12 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     closeUp = visiting
     wanted = seen = 0
   }
+  let bound: { stop: StopId; until: number } | null = null
+  const rideTo = (stop: StopId) => {
+    bound = { stop, until: performance.now() + 6000 }
+    // It should be standing there on arrival.
+    sites.find(({ id }) => id === stop)?.shop.load()
+  }
   const lookFrom = (step: number) => {
     wanted = reducedMotion ? Math.round(step) : step
   }
@@ -1717,18 +1737,19 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     const turn = reducedMotion ? 0.2 : clock * 0.16
     fair.wheel.rotation.z = turn
     for (const cabin of fair.cabins) cabin.rotation.z = -turn
-    props.near(z, shown ? undefined : 50)
+    props.near(z, !shown)
     if (!reducedMotion) props.move(clock)
 
     // The shops, and the one that can be visited from here.
     let near: StopId | null = null
+    if (bound && performance.now() > bound.until) bound = null
     for (const site of sites) {
       const { shop } = site
       const gap = Math.hypot(shop.group.position.x - x, shop.group.position.z - z)
       if (gap > 75) continue
       shop.load()
       const ring = rings.find(({ id }) => id === site.id)
-      if (ring && Math.hypot(ring.ring.position.x - x, ring.ring.position.z - z) < 4.5 && layout.stops.some((stop) => stop.id === site.id)) {
+      if (ring && (!bound || bound.stop === site.id) && Math.hypot(ring.ring.position.x - x, ring.ring.position.z - z) < 4.5 && layout.stops.some((stop) => stop.id === site.id)) {
         near = site.id
         if (shown && !ring.done) {
           ring.done = true
@@ -1740,7 +1761,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
         }
       }
     }
-    if (!near && Math.hypot(seaBoard.position.x - x, seaBoard.position.z - z) < 11.5) near = "seaview"
+    if (near) bound = null
+    if (!near && !bound && Math.hypot(seaBoard.position.x - x, seaBoard.position.z - z) < 11.5) near = "seaview"
     if (near !== nearStop) onNear((nearStop = near))
     // It jumps up with a white line round it, until it is visited or left behind.
     const caller = visiting || watching ? null : (near === "seaview" ? seaSite : (sites.find(({ id }) => id === near) ?? null))
@@ -1983,5 +2005,5 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     kit.dispose()
     void audio?.close()
   }
-  return { open, isOpen: () => opened, isSettled: () => settled, step, setLayout, honk, wheel, dance, visit, look: lookFrom, point, press, orbit, aim, lookAway, pinTo, outlined, focus, setMode, steer, scrollHere, dispose }
+  return { open, isOpen: () => opened, isSettled: () => settled, step, setLayout, honk, wheel, dance, visit, look: lookFrom, point, press, orbit, aim, lookAway, pinTo, outlined, focus, setMode, steer, scrollHere, rideTo, dispose }
 }

@@ -11,20 +11,32 @@ const Tick = ({ className }: { className: string }) => (
   </svg>
 )
 
-/** One small circle for every shop on the road: its number, then a tick once it was reached. */
-export function CheckpointRow({ points, done }: { points: Checkpoint[]; done: string[] }) {
+/** One small circle for every shop on the road: its number, then a tick once it was reached. Press one to ride there. */
+export function CheckpointRow<Id extends string>({ points, done, onGo }: { points: Checkpoint<Id>[]; done: string[]; onGo: (id: Id) => void }) {
   return (
-    <ol aria-label={`Checkpoints, ${done.length} of ${points.length} reached`} className="flex items-center gap-1">
+    <ol aria-label={`Checkpoints, ${done.length} of ${points.length} reached`} className="flex items-center">
       {points.map(({ id, name }, i) => {
         const reached = done.includes(id)
         return (
-          <li
-            key={id}
-            title={`Checkpoint ${i + 1}: ${name}`}
-            className={`grid size-[22px] place-items-center rounded-full text-[12px] font-bold tabular-nums transition-colors duration-300 ${reached ? "bg-[#137a45] text-white" : "bg-black/[0.07] text-[#3c4350]"}`}
-          >
-            <span className="sr-only">{`${name}${reached ? ", reached" : ""}`}</span>
-            {reached ? <Tick className="size-3.5" /> : <span aria-hidden="true">{i + 1}</span>}
+          <li key={id} className="relative">
+            <button
+              type="button"
+              aria-label={`Ride to ${name}${reached ? ", reached" : ""}`}
+              onClick={() => onGo(id)}
+              className="group pointer-events-auto grid h-11 w-[29px] place-items-center outline-none"
+            >
+              <span
+                className={`grid size-[23px] place-items-center rounded-full text-[12px] font-bold tabular-nums transition-[background-color,scale] duration-200 group-hover:scale-115 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[#0038FF] group-active:scale-95 ${reached ? "bg-[#137a45] text-white" : "bg-black/[0.07] text-[#3c4350] group-hover:bg-[#fbc926] group-hover:text-[#111216]"}`}
+              >
+                {reached ? <Tick className="size-3.5" /> : i + 1}
+              </span>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 rounded-full bg-[#111216] px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+              >
+                {name}
+              </span>
+            </button>
           </li>
         )
       })}

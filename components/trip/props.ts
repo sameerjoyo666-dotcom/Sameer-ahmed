@@ -3,6 +3,9 @@ import type { FetchModel } from "@/components/trip/models"
 
 /** How near the rickshaw is, when a model is fetched. */
 const NEAR = 75
+/** At the start only what is in sight is waited for; these small ones come right after. */
+const FIRST = 30
+const SMALL = ["dog", "cat", "chicken", "robin", "sheets"]
 
 /** Some are painted for a brighter sun than this one, and the fish for a darker one. */
 const BRIGHTER: Record<string, number> = { horse: 1.7, chicken: 2, robin: 1.8, cat: 1.5, bee: 1.8, parakeet: 1.25, coffeecart: 1.8, fish: 0.65, ferrisbase: 2.2, ferriswheel: 2.2, ferriscabin: 2.2, carousel: 1.5, wreck: 1.7, mazar: 1.2, talwar: 1.4, clocktower: 1.25, saloon: 1.5 }
@@ -18,8 +21,10 @@ export function createProps(fetchModel: FetchModel) {
     if (places) places.push({ holder, z })
     else waiting.set(file, [{ holder, z }])
   }
-  const near = (z: number, reach = NEAR) => {
+  const near = (z: number, starting: boolean) => {
+    const reach = starting ? FIRST : NEAR
     for (const [file, places] of waiting) {
+      if (starting && SMALL.includes(file)) continue
       if (!places.some((place) => Math.abs(place.z - z) < reach)) continue
       waiting.delete(file)
       fetchModel(file, (model) => {

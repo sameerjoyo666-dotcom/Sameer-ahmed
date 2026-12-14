@@ -33,7 +33,7 @@ const FREE: Record<StopId, Side> = { top: "right", city: "left", seaview: "right
 const SHOPS: StopId[] = ["bazaar", "dhaba", "store", "valley", "mountains", "contact"]
 
 /** Every shop is a checkpoint, in the order of the road. */
-const CHECKPOINTS = [
+const CHECKPOINTS: { id: StopId; name: string }[] = [
   { id: "bazaar", name: "My work" },
   { id: "dhaba", name: "Skills" },
   { id: "store", name: "Experience" },
@@ -158,6 +158,19 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
     setSea(true)
   }, [])
   const leaveSea = React.useCallback(() => setSea(false), [])
+
+  // Straight to a shop: the page is scrolled there, and the rickshaw follows.
+  const jump = React.useCallback((stop: StopId) => {
+    const root = rootRef.current
+    if (!root || !worldRef.current) return
+    worldRef.current.rideTo(stop)
+    go("scroll")
+    // After driving, the page first goes to where the rickshaw is.
+    window.setTimeout(() => {
+      const card = root.querySelector(`[data-stop="${stop}"] [data-card]`)?.getBoundingClientRect()
+      if (card) window.scrollTo({ top: window.scrollY + card.top + card.height / 2 - window.innerHeight / 2, behavior: reducedMotion ? "instant" : "smooth" })
+    }, 60)
+  }, [go, reducedMotion])
 
   // The camera goes to the shop, and back when the words close.
   React.useEffect(() => worldRef.current?.visit(opened), [opened])
@@ -412,7 +425,13 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
 
       {!lost && <div aria-hidden="true" className="h-[30svh]" />}
 
-      {!burnt && <LoadingPaper done={loaded} burn={ready || lost || shown} reducedMotion={reducedMotion} onAlight={onAlight} onBurnt={onBurnt} />}
+      {!burnt && <LoadingPaper done={loaded} burn={ready || lost || shown} reducedMotion={reducedMotion} onAlight={onAlight} onBurnt={onBurnt}>
+          <p className="headline-serif mx-auto mt-[max(7svh,28px)] w-[min(90vw,640px)] text-[clamp(30px,8vw,46px)] leading-[1.08]">Sameer Ahmed</p>
+          <p className="mx-auto mt-2 max-w-[34ch] px-4 text-[15.5px] leading-relaxed md:text-[17px]">UI/UX and brand designer in Karachi. Apps, websites, logos and print since 2019.</p>
+          <a href={DETAILED_PORTFOLIO} target="_blank" rel="noreferrer" className="absolute bottom-[max(20px,env(safe-area-inset-bottom))] left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center px-4 text-[15px] font-semibold whitespace-nowrap underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#0038FF]">
+            In a hurry? See my portfolio
+          </a>
+        </LoadingPaper>}
 
       {/* On the shop itself: the scene moves it along. */}
       {can3D && near && !opened && !looking && !sea && (
@@ -453,11 +472,11 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
             </div>
           )}
           <div className="flex flex-wrap items-center justify-center gap-2">
-                <div className={cn("flex min-h-11 items-center rounded-full bg-white px-3", FLOAT)}>
+                <div className={cn("flex min-h-11 items-center rounded-full bg-white px-2", FLOAT)}>
                   <span role="status" className="sr-only">
                     {place.name}
                   </span>
-                  <CheckpointRow points={CHECKPOINTS} done={reached} />
+                  <CheckpointRow points={CHECKPOINTS} done={reached} onGo={jump} />
                 </div>
                 <a href={DETAILED_PORTFOLIO} target="_blank" rel="noreferrer" className={cn(BUTTON, "flex items-center bg-[#0038FF] text-white hover:bg-[#002bc4] focus-visible:outline-white md:order-last")}>
                   <span className="max-md:hidden">Visit my portfolio</span>
