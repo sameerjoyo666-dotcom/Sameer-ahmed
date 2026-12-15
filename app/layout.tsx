@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono, Newsreader, Quicksand } from "next/font/google"
 
 import "./globals.css"
+import { Clarity } from "@/components/clarity"
 import { GoogleTag } from "@/components/google-tag"
 import { SITE } from "@/lib/site"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -52,6 +53,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>{children}</ThemeProvider>
         <GoogleTag />
+        <Clarity />
       </body>
     </html>
   )
