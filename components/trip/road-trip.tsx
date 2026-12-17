@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import dynamic from "next/dynamic"
-import { CheckpointNote, CheckpointRow } from "@/components/trip/checkpoints"
+import { CheckpointList, CheckpointNote, HeadingNote } from "@/components/trip/checkpoints"
 import { CodeCta } from "@/components/code-cta"
 import { DETAILED_PORTFOLIO } from "@/components/trip/content"
 import { DriveStick } from "@/components/trip/drive-stick"
@@ -12,8 +12,9 @@ import { LookAround } from "@/components/trip/look-around"
 import { RickshawRadio } from "@/components/trip/rickshaw-radio"
 import { ShopTour } from "@/components/trip/shop-tour"
 import { BUTTON, cn, FLOAT, SOFT, WHITE, YELLOW } from "@/components/trip/ui"
+import { useWeather, WeatherMenu } from "@/components/trip/weather-menu"
 import { HandIcon, HandPane } from "@/components/trip/view-hand"
-import { BRANDS, CHAI, JOBS, OFFERS, SKILLS, WORK } from "@/components/trip/tour-cards"
+import { CHAI, JOBS, OFFERS, SKILLS, TESTIMONIALS, WORK } from "@/components/trip/tour-cards"
 import { MOODS, type Mode, type PageLayout, type Side, type Stop, type StopId, type WorldHandle } from "@/components/trip/world"
 import { smallSrc, type GalleryPhoto } from "@/lib/gallery-types"
 import { useHandheld } from "@/lib/use-handheld"
@@ -37,7 +38,7 @@ const CHECKPOINTS: { id: StopId; name: string }[] = [
   { id: "bazaar", name: "My work" },
   { id: "dhaba", name: "Skills" },
   { id: "store", name: "Experience" },
-  { id: "valley", name: "Brands" },
+  { id: "valley", name: "Testimonials" },
   { id: "mountains", name: "Services" },
   { id: "contact", name: "Contact" },
 ]
@@ -68,6 +69,7 @@ interface RoadTripProps {
 export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   const reducedMotion = useReducedMotion()
   const light = useHandheld()
+  const weather = useWeather()
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const worldRef = React.useRef<WorldHandle | null>(null)
   const [layout, setLayout] = React.useState<PageLayout | null>(null)
@@ -89,9 +91,14 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   const [riding, setRiding] = React.useState(false)
   const [moved, setMoved] = React.useState(false)
   const [reached, setReached] = React.useState<StopId[]>([])
+  /** The shop it is riding to because its name was pressed. */
+  const [heading, setHeading] = React.useState<StopId | null>(null)
   const [fresh, setFresh] = React.useState<StopId | null>(null)
   const [hand, setHand] = React.useState(false)
+  /** The welcome card is still on the screen. */
+  const [greeting, setGreeting] = React.useState(true)
   const modeRef = React.useRef<Mode>("scroll")
+  const nearRef = React.useRef<StopId | null>(null)
   const land = React.useRef<number | null>(null)
   const designs = React.useMemo(() => photos.map(({ id, width, height }) => ({ src: smallSrc(id), shape: width / height })), [photos])
 
@@ -139,6 +146,14 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
     return () => watch.disconnect()
   }, [])
 
+  React.useEffect(() => {
+    const card = rootRef.current?.querySelector("#top [data-card]")
+    if (!card) return
+    const watch = new IntersectionObserver(([entry]) => setGreeting(entry.isIntersecting))
+    watch.observe(card)
+    return () => watch.disconnect()
+  }, [])
+
   const go = React.useCallback((next: Mode) => {
     const world = worldRef.current
     const now = modeRef.current
@@ -159,18 +174,33 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   }, [])
   const leaveSea = React.useCallback(() => setSea(false), [])
 
-  // Straight to a shop: the page is scrolled there, and the rickshaw follows.
+  // To a shop: first it says where it is heading, then the rickshaw rides there and the page scrolls along.
   const jump = React.useCallback((stop: StopId) => {
-    const root = rootRef.current
-    if (!root || !worldRef.current) return
-    worldRef.current.rideTo(stop)
+    const world = worldRef.current
+    // Already in front of it.
+    if (!world || (modeRef.current === "scroll" && nearRef.current === stop)) return
     go("scroll")
-    // After driving, the page first goes to where the rickshaw is.
-    window.setTimeout(() => {
-      const card = root.querySelector(`[data-stop="${stop}"] [data-card]`)?.getBoundingClientRect()
-      if (card) window.scrollTo({ top: window.scrollY + card.top + card.height / 2 - window.innerHeight / 2, behavior: reducedMotion ? "instant" : "smooth" })
-    }, 60)
-  }, [go, reducedMotion])
+    setFresh(null)
+    world.rideTo(stop, () => setHeading((now) => (now === stop ? null : now)))
+    setHeading(stop)
+  }, [go])
+
+  // Whoever scrolls takes over from the ride.
+  React.useEffect(() => {
+    if (!heading) return
+    const stop = () => worldRef.current?.rideTo(null)
+    const onKey = (event: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", "Escape"].includes(event.key)) stop()
+    }
+    window.addEventListener("wheel", stop, { passive: true })
+    window.addEventListener("touchmove", stop, { passive: true })
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("wheel", stop)
+      window.removeEventListener("touchmove", stop)
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [heading])
 
   // The camera goes to the shop, and back when the words close.
   React.useEffect(() => worldRef.current?.visit(opened), [opened])
@@ -256,13 +286,13 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
   const onTap = React.useCallback((clientX: number, clientY: number) => {
     rootRef.current?.querySelector("canvas")?.dispatchEvent(new MouseEvent("click", { clientX, clientY }))
   }, [])
-  const nearRef = React.useRef<StopId | null>(null)
   const onVisit = React.useCallback((stop: StopId) => {
     if (nearRef.current === stop) enter(stop)
   }, [enter])
   const onNear = React.useCallback((stop: StopId | null) => {
     nearRef.current = stop
     setNear(stop)
+    if (stop) setHeading(null)
     if (stop && SHOPS.includes(stop) && !reachedRef.current.has(stop)) {
       reachedRef.current.add(stop)
       setReached([...reachedRef.current])
@@ -276,10 +306,12 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
     if (x || y) setMoved(true)
   }, [])
   const onLook = React.useCallback(() => {
+    worldRef.current?.rideTo(null)
     setRiding(false)
     setLooking(true)
   }, [])
   const onRide = React.useCallback(() => {
+    worldRef.current?.rideTo(null)
     setRadio(true)
     setRiding(true)
     setLooking(true)
@@ -330,8 +362,12 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
           .trip-call:hover, .trip-call:focus-visible { animation-play-state: paused }
           @keyframes trip-call {
             0%, 100% { transform: scale(1); box-shadow: 0 8px 20px -8px rgb(50 10 80 / 0.6), 0 0 0 0 rgb(255 255 255 / 0.85) }
-            50% { transform: scale(1.09); background-color: #ffe78a; box-shadow: 0 8px 20px -8px rgb(50 10 80 / 0.6), 0 0 0 16px rgb(255 255 255 / 0) }
+            50% { transform: scale(1.09); background-color: #2a5bff; box-shadow: 0 8px 20px -8px rgb(50 10 80 / 0.6), 0 0 0 16px rgb(255 255 255 / 0) }
           }
+          .trip-heading { animation: trip-heading 0.5s cubic-bezier(0.22, 1.2, 0.36, 1) }
+          @keyframes trip-heading { from { opacity: 0; transform: translateY(-28px) scale(0.92) } }
+          .trip-road { animation: trip-road 0.7s linear infinite }
+          @keyframes trip-road { to { stroke-dashoffset: -14 } }
           .trip-check { animation: trip-check 3.6s both }
           .trip-tick { stroke-dasharray: 1; animation: trip-tick 0.5s cubic-bezier(0.6, 0, 0.2, 1) 0.25s both }
           @keyframes trip-tick { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
@@ -354,6 +390,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
               reducedMotion={reducedMotion}
               urduFont={urduFont}
               designs={designs}
+              weather={weather}
               handleRef={worldRef}
               onVisit={onVisit}
               onPlace={onPlace}
@@ -379,14 +416,14 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
         inert={!shown || mode !== "scroll" || looking || sea}
         className={cn(
           (mode !== "scroll" || looking) && "invisible",
-          "pointer-events-none relative h-svh px-3 pt-3 md:flex md:items-center md:px-[max(40px,calc((100vw-1240px)/2))] md:pt-0"
+          "pointer-events-none relative h-svh px-3 pt-[68px] md:flex md:items-center md:px-[max(40px,calc((100vw-1240px)/2))] md:pt-0"
         )}
       >
         <div data-card className={cn(CARD, "trip-enter w-full transition-[opacity,translate] duration-700 ease-out md:w-[min(42vw,520px)]", !shown && "translate-y-10 opacity-0")}>
           <div className="px-5 pt-4 pb-5 sm:px-8 sm:pt-7 sm:pb-9">
             <h1 className="headline-serif text-[clamp(38px,11vw,50px)] md:text-[clamp(46px,5.2vw,70px)]">Hello! I&apos;m Sameer Ahmed.</h1>
             <p className="mt-3 max-w-[36ch] text-[15.5px] leading-relaxed text-[#3c4350] md:mt-5 md:text-[17.5px]">
-              I design apps, websites and brands in Karachi. Scroll to ride along, or take the wheel yourself.{can3D && ` ${light ? "Tap" : "Click"} any building to see it from every side, or the rickshaw to step inside and play some music.`}
+              I design apps, websites and brands in Karachi. Scroll to ride along, or take the wheel yourself.{can3D && ` ${light ? "Tap" : "Click"} any building or object to explore it up close. Explore the rickshaw too: step inside, turn on the radio and listen to music.`}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-7">
               <CodeCta href={DETAILED_PORTFOLIO} label="Visit detailed portfolio" />
@@ -419,7 +456,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
         ]} />
       <ShopTour {...tour("dhaba")} name="Skills" cards={SKILLS} />
       <ShopTour {...tour("store")} name="Experience" cards={JOBS} />
-      <ShopTour {...tour("valley")} name="Brands I've looked after" cards={BRANDS} />
+      <ShopTour {...tour("valley")} name="Testimonials" cards={TESTIMONIALS} />
       <ShopTour {...tour("mountains")} name="What you can hire me for" cards={OFFERS} />
       <ShopTour {...tour("contact")} name="Contact" cards={CHAI} />
 
@@ -437,12 +474,16 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       {can3D && near && !opened && !looking && !sea && (
         <div ref={onPin} className="pointer-events-none fixed top-0 left-0 z-20 size-0">
           <div className="absolute -translate-x-1/2 -translate-y-1/2">
-            <button type="button" onClick={() => enter(near)} className={cn(BUTTON, YELLOW, "trip-call min-h-14 border-[3px] border-white px-8 text-[17px]")}>
+            <button type="button" onClick={() => enter(near)} className={cn(BUTTON, "trip-call bg-[#0038FF] text-white hover:bg-[#002bc4] focus-visible:outline-white min-h-14 border-[3px] border-white px-8 text-[17px]")}>
               Visit
-              {!light && <kbd className="ml-2.5 rounded-md bg-black/10 px-2 py-0.5 font-sans text-[12px]">Enter</kbd>}
+              {!light && <kbd className="ml-2.5 rounded-md bg-white/20 px-2 py-0.5 font-sans text-[12px]">Enter</kbd>}
             </button>
           </div>
         </div>
+      )}
+
+      {can3D && shown && (
+        <CheckpointList points={CHECKPOINTS} done={reached} at={heading ?? place.stop} shown={!(mode === "scroll" && greeting) && !opened && !looking && !sea} onGo={jump} />
       )}
 
       {can3D && shown && (
@@ -454,7 +495,12 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
             mode === "scroll" && place.stop === "top" && "md:translate-x-[min(25vw,calc(50vw-390px))]"
           )}
         >
-          {driving && light && <DriveStick onSteer={onSteer} />}
+          {driving && light && (
+            // Clear of the checkpoints on the left.
+            <div className="max-md:translate-x-16">
+              <DriveStick onSteer={onSteer} />
+            </div>
+          )}
           {hand && (
             <div className={cn("trip-visit pointer-events-auto flex items-center rounded-full bg-white p-1 text-[14px] font-semibold text-[#111216]", FLOAT)}>
               <p className="pr-2 pl-3.5 max-sm:hidden">Drag to turn the view</p>
@@ -472,12 +518,9 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
             </div>
           )}
           <div className="flex flex-wrap items-center justify-center gap-2">
-                <div className={cn("flex min-h-11 items-center rounded-full bg-white px-2", FLOAT)}>
-                  <span role="status" className="sr-only">
-                    {place.name}
-                  </span>
-                  <CheckpointRow points={CHECKPOINTS} done={reached} onGo={jump} />
-                </div>
+                <span role="status" className="sr-only">
+                  {place.name}
+                </span>
                 <a href={DETAILED_PORTFOLIO} target="_blank" rel="noreferrer" className={cn(BUTTON, "flex items-center bg-[#0038FF] text-white hover:bg-[#002bc4] focus-visible:outline-white md:order-last")}>
                   <span className="max-md:hidden">Visit my portfolio</span>
                   <span className="md:hidden">My portfolio</span>
@@ -513,7 +556,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
       )}
 
       {driving && !moved && !looking && !sea && (
-        <p role="status" className={cn("pointer-events-none fixed top-4 left-1/2 z-20 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-white px-5 py-3 text-center text-[14.5px] font-semibold text-[#111216]", FLOAT)}>
+        <p role="status" className={cn("pointer-events-none fixed top-[68px] left-1/2 md:top-4 z-20 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-white px-5 py-3 text-center text-[14.5px] font-semibold text-[#111216]", FLOAT)}>
           {light
               ? "Push the stick to drive. Every yellow ring is a checkpoint."
               : "Press the up arrow to go, left and right to turn, Backspace to stop. Every yellow ring is a checkpoint."}
@@ -522,9 +565,13 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
 
       {can3D && <CheckpointNote points={CHECKPOINTS} done={reached} fresh={looking || sea ? null : fresh} />}
 
+      {can3D && burnt && <WeatherMenu weather={weather} />}
+
+      {can3D && <HeadingNote points={CHECKPOINTS} to={heading} />}
+
       {radio && <RickshawRadio low={looking || sea} side={opened ? FREE[opened] : "right"} onPlaying={onPlaying} onClose={() => setRadio(false)} />}
 
-      {sea && <SeaView light={light} reducedMotion={reducedMotion} onClose={leaveSea} />}
+      {sea && <SeaView weather={weather} light={light} reducedMotion={reducedMotion} onClose={leaveSea} />}
 
       {looking && <LookAround light={light} riding={riding} onOrbit={onOrbit} onClose={lookAway} />}
 

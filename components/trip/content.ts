@@ -5,7 +5,7 @@ export const CAPABILITIES = [
   { num: "02", title: "Logo design", desc: "Wordmarks and symbols that still read at small sizes." },
   { num: "03", title: "Packaging", desc: "Labels and pack structure for retail." },
   { num: "04", title: "Social media", desc: "Campaign posts, paid Meta ads and content calendars." },
-  { num: "05", title: "Website and product UI", desc: "200+ screens for Silk Crafts, 60+ for the Chalo app." },
+  { num: "05", title: "Website and product UI", desc: "SaaS platforms like Silk Crafts and carpool apps like Chalo." },
   { num: "06", title: "Print", desc: "Menus, brochures, event material and vinyl, ready for press." },
   { num: "07", title: "Motion graphics", desc: "Splash animations in Lottie/JSON, and video editing." },
   { num: "08", title: "Character design", desc: "Original characters and illustrations." },
@@ -27,14 +27,14 @@ export const EXPERIENCE = [
     role: "Social Media Manager & UI/UX Designer",
     company: "Chalo Technologies Pvt. · Onsite",
     detail:
-      "I designed the Chalo mobile app from scratch, more than 60 screens, and tested it with users. I also made its splash animations, built the website with AI coding tools, and ran the billboards and paid Meta ads.",
+      "I designed Chalo, a carpool app, from scratch and tested it with users. I also made its splash animations, built the website with AI coding tools, and ran the billboards and paid Meta ads.",
   },
   {
     period: "2023 – 2024",
     role: "UI/UX Product Designer",
     company: "Silk Crafts Inc · Remote",
     detail:
-      "I designed more than 200 screens for a SaaS platform on web, iOS and Android, and made its onboarding clearer. The apps follow Material Design and Apple's guidelines.",
+      "I designed a SaaS platform for web, iOS and Android, and made its onboarding clearer. The apps follow Material Design and Apple's guidelines.",
   },
   {
     period: "2022 – 2023",

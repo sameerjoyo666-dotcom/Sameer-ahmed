@@ -7,7 +7,7 @@ export interface FocusSpot {
   radius: number
 }
 
-/** What gets a white line round it, and how strong the line is: 0 for none. */
+/** What gets a blue line round it, and how strong the line is: 0 for none. */
 export interface Outlined {
   object: THREE.Object3D | null
   strength: number
@@ -50,7 +50,7 @@ const MIX = /* glsl */ `
   }
 `
 
-/** A white line just outside the shape in the mask. */
+/** A blue line, #0038FF, just outside the shape in the mask. */
 const LINE = /* glsl */ `
   uniform sampler2D map;
   uniform vec2 by;
@@ -63,7 +63,7 @@ const LINE = /* glsl */ `
       vec2 way = vec2(cos(turn), sin(turn)) * by;
       around = max(around, max(texture2D(map, at + way).r, texture2D(map, at + way * 0.5).r));
     }
-    gl_FragColor = vec4(1.0, 1.0, 1.0, around * (1.0 - texture2D(map, at).r) * strength);
+    gl_FragColor = vec4(0.0, 0.22, 1.0, around * (1.0 - texture2D(map, at).r) * strength);
   }
 `
 
@@ -110,6 +110,8 @@ export function createFocus(light: boolean) {
     if (mask.width !== w || mask.height !== h) mask.setSize(w, h)
     // Every time, since its models may still be arriving.
     object.traverse((part) => part.layers.enable(MASKED))
+    // The lights come along, though nothing here is lit: without them every paint of the city is set up again, twice in every frame.
+    for (const item of scene.children) if (item instanceof THREE.Light) item.layers.enable(MASKED)
     const { background, overrideMaterial } = scene
     const shadows = gl.shadowMap.autoUpdate
     gl.getClearColor(old)

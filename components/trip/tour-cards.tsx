@@ -21,37 +21,37 @@ function Points({ items }: { items: { title: string; desc: string }[] }) {
   )
 }
 
-function Quotes({ items }: { items: Quote[] }) {
+function Review({ quote: { words, source, href }, stars }: { quote: Quote; stars?: boolean }) {
   return (
-    <ul className="space-y-6 pb-2">
-      {items.map(({ words, by, role, source, href }) => (
-        <li key={by}>
-          <figure>
-            <figcaption className="text-[14.5px]">
-              <span className="block font-semibold text-[#111216]">{by}</span>
-              {role}
-              {href && (
-                <>
-                  ,{" "}
-                  <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                    on {source}
-                  </a>
-                </>
-              )}
-            </figcaption>
-            <blockquote className="mt-1.5 text-[16px] leading-relaxed text-[#111216]">“{words}”</blockquote>
-          </figure>
-        </li>
-      ))}
-    </ul>
+    <figure>
+      {stars && (
+        <p role="img" aria-label="5 out of 5 stars" className="mb-2 flex gap-0.5 text-[#b87503]">
+          {Array.from({ length: 5 }, (_, i) => (
+            <svg key={i} aria-hidden="true" viewBox="0 0 20 20" className="size-5" fill="currentColor">
+              <path d="m10 1.800 2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8Z" />
+            </svg>
+          ))}
+        </p>
+      )}
+      <blockquote className="text-[16.5px] leading-relaxed text-[#111216]">“{words}”</blockquote>
+      <figcaption className="mt-3 pb-1 text-[14px]">
+        {href ? (
+          <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+            Recommendation on {source}
+          </a>
+        ) : (
+          `Review on ${source}`
+        )}
+      </figcaption>
+    </figure>
   )
 }
 
 const some = <T,>(list: T[], ...picks: number[]) => picks.map((i) => list[i])
 
 export const WORK: TourCard[] = [
-  { title: "Silk Crafts SaaS platform", note: "2023 – 2024", body: "More than 200 screens for web, iOS and Android, with a clearer onboarding." },
-  { title: "Chalo mobile app and website", note: "2025 – 2026", body: "More than 60 app screens, tested with users. Also the website, splash animations, billboards and paid Meta ads." },
+  { title: "Silk Crafts SaaS platform", note: "2023 – 2024", body: "I designed this SaaS platform for web, iOS and Android, and made its onboarding clearer." },
+  { title: "Chalo carpool app and website", note: "2025 – 2026", body: "I designed this carpool app from scratch and tested it with users. I also made the website, splash animations, billboards and paid Meta ads." },
   { title: "Campaigns for US brands", note: "2026 – Present", body: "Event print, social campaigns and website UX audits for Backtech, The Paleta Bar and Prepaid Recon." },
   { title: "Adventure of Indus, a 2D Unity game", note: "2025", body: "My final-year project at the University of Sindh: 2D environments, props and game screens." },
   { title: "Logos, identities and packaging", note: "2020 – 2024", body: "For Great View, Purelane, MedPlus and My Gulf." },
@@ -72,24 +72,10 @@ export const JOBS: TourCard[] = [
   },
 ]
 
-export const BRANDS: TourCard[] = [
-  {
-    title: "Three US brands",
-    note: "Event print, social campaigns, outbound marketing and website UX audits.",
-    body: <p className="text-[18px] font-semibold text-[#111216]">Backtech, Prepaid Recon and The Paleta Bar in Houston</p>,
-  },
-  {
-    title: "Apps and platforms",
-    body: (
-      <Points
-        items={[
-          { title: "Chalo", desc: "Mobile app, website and billboards." },
-          { title: "Silk Crafts", desc: "A SaaS platform on web, iOS and Android." },
-        ]}
-      />
-    ),
-  },
-  { title: "Logos, identities and packaging", body: <p className="text-[18px] font-semibold text-[#111216]">Great View, Purelane, MedPlus and My Gulf</p> },
+/** Word for word: one card for each person. */
+export const TESTIMONIALS: TourCard[] = [
+  ...CLIENT_QUOTES.map((quote) => ({ title: quote.by, note: quote.role, body: <Review quote={quote} stars /> })),
+  ...TEAM_QUOTES.map((quote) => ({ title: quote.by, note: quote.role, body: <Review quote={quote} /> })),
 ]
 
 const offer = (...picks: number[]) => (
@@ -142,8 +128,6 @@ export const CHAI: TourCard[] = [
       </div>
     ),
   },
-  { title: "What clients say", note: "5 out of 5 stars on Upwork, from all three.", body: <Quotes items={CLIENT_QUOTES} /> },
-  { title: "What my manager said", body: <Quotes items={TEAM_QUOTES} /> },
   {
     title: "Who made the 3D models",
     body: (

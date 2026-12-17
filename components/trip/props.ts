@@ -5,12 +5,12 @@ import type { FetchModel } from "@/components/trip/models"
 const NEAR = 75
 /** At the start only what is in sight is waited for; these small ones come right after. */
 const FIRST = 30
-const SMALL = ["dog", "cat", "chicken", "robin", "sheets"]
+const SMALL = ["dog", "chicken", "robin", "sheets"]
 
 /** Some are painted for a brighter sun than this one, and the fish for a darker one. */
-const BRIGHTER: Record<string, number> = { horse: 1.7, chicken: 2, robin: 1.8, cat: 1.5, bee: 1.8, parakeet: 1.25, coffeecart: 1.8, fish: 0.65, ferrisbase: 2.2, ferriswheel: 2.2, ferriscabin: 2.2, carousel: 1.5, wreck: 1.7, mazar: 1.2, talwar: 1.4, clocktower: 1.25, saloon: 1.5 }
+const BRIGHTER: Record<string, number> = { horse: 1.7, chicken: 2, robin: 1.8, bee: 1.8, parakeet: 1.25, coffeecart: 1.8, fish: 0.65, ferrisbase: 2.2, ferriswheel: 2.2, ferriscabin: 2.2, carousel: 1.5, wreck: 1.7, mazar: 1.2, talwar: 1.4, clocktower: 1.25, saloon: 1.5 }
 /** How fast the ones with a second pose go back and forth: wings quickly, heads slowly. */
-const PACE: Record<string, number> = { robin: 13, bee: 46, horse: 0.45, cat: 0.6 }
+const PACE: Record<string, number> = { robin: 13, bee: 46, horse: 0.45 }
 
 /** Models along the road. Each one is fetched once, on the way there, and shared by all its places. */
 export function createProps(fetchModel: FetchModel) {

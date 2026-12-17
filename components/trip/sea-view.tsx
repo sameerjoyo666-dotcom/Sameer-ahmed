@@ -4,19 +4,22 @@ import * as React from "react"
 import { createBeach } from "@/components/trip/beach"
 import { LoadingPaper } from "@/components/trip/loading-paper"
 import { BUTTON, cn, FLOAT, SOFT, WHITE, YELLOW } from "@/components/trip/ui"
+import { BEACH_LOOK, type Weather } from "@/components/trip/weather"
 import { HandIcon } from "@/components/trip/view-hand"
 
 interface SeaViewProps {
+  weather: Weather
   light: boolean
   reducedMotion: boolean
   onClose: () => void
 }
 
 /** Sea View as a place of its own, over the page: the same paper burns away, then one can look around. */
-export default function SeaView({ light, reducedMotion, onClose }: SeaViewProps) {
+export default function SeaView({ weather, light, reducedMotion, onClose }: SeaViewProps) {
   const holderRef = React.useRef<HTMLDivElement | null>(null)
   const exitRef = React.useRef<HTMLButtonElement | null>(null)
   const beachRef = React.useRef<ReturnType<typeof createBeach> | null>(null)
+  const weatherRef = React.useRef(weather)
   const [loaded, setLoaded] = React.useState(0)
   const [ready, setReady] = React.useState(false)
   const [burnt, setBurnt] = React.useState(false)
@@ -32,7 +35,7 @@ export default function SeaView({ light, reducedMotion, onClose }: SeaViewProps)
       setReady(true)
     }
     try {
-      beachRef.current = createBeach({ holder, light, reducedMotion, onLoad: setLoaded, onReady: () => setReady(true), onFail: fail })
+      beachRef.current = createBeach({ holder, weather: weatherRef.current, light, reducedMotion, onLoad: setLoaded, onReady: () => setReady(true), onFail: fail })
     } catch {
       // No room for a second scene in this browser.
       queueMicrotask(fail)
@@ -44,6 +47,11 @@ export default function SeaView({ light, reducedMotion, onClose }: SeaViewProps)
   }, [light, reducedMotion])
 
   React.useEffect(() => beachRef.current?.grab(hand), [hand])
+  React.useEffect(() => {
+    if (weatherRef.current === weather) return
+    weatherRef.current = weather
+    beachRef.current?.setWeather(weather)
+  }, [weather])
   React.useEffect(() => exitRef.current?.focus({ preventScroll: true }), [])
 
   // The page behind holds still.
@@ -89,7 +97,8 @@ export default function SeaView({ light, reducedMotion, onClose }: SeaViewProps)
       role="dialog"
       aria-modal="true"
       aria-label="Sea View, Karachi"
-      className={cn("fixed inset-0 z-[35] bg-[linear-gradient(#3f7fb5,#8fb9d4_34%,#c3d5dc_52%,#c9d8dc)] transition-opacity duration-300 motion-reduce:transition-none", leaving && "pointer-events-none opacity-0")}
+      style={{ background: BEACH_LOOK[weather].sky }}
+      className={cn("fixed inset-0 z-[35] transition-opacity duration-300 motion-reduce:transition-none", leaving && "pointer-events-none opacity-0")}
     >
       <div ref={holderRef} role="img" aria-label="Sea View beach with camels, people, buses and moving waves" className={cn("absolute inset-0 touch-none select-none", hand ? "cursor-grab active:cursor-grabbing" : "cursor-move")} />
 

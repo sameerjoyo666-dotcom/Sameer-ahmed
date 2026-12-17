@@ -600,12 +600,12 @@ export function SameerHangingCard({ cordLength = 54 }: SameerHangingCardProps) {
                       </div>
                       <ul className="mt-2 space-y-1.5 text-[11px] text-[#1e293b]">
                         <li className="flex items-center justify-between">
-                          <span>Silk Crafts · SaaS platform</span>
-                          <span className="font-semibold text-[#0038FF]">200+ screens</span>
+                          <span>Silk Crafts</span>
+                          <span className="font-semibold text-[#0038FF]">SaaS platform</span>
                         </li>
                         <li className="flex items-center justify-between">
-                          <span>Chalo · Mobile app</span>
-                          <span className="font-semibold text-[#0038FF]">60+ screens</span>
+                          <span>Chalo</span>
+                          <span className="font-semibold text-[#0038FF]">Carpool app</span>
                         </li>
                         <li className="flex items-center justify-between">
                           <span>Backtech · US brands</span>

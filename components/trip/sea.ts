@@ -48,7 +48,7 @@ export function createSea(kit: Kit, light: boolean, level: number, coast: string
       shininess: 55,
     })
   )
-  const uniforms = { waves: { value: waves }, moment: { value: 0 }, clock: { value: 0 } }
+  const uniforms = { waves: { value: waves }, moment: { value: 0 }, clock: { value: 0 }, frozen: kit.weather.uniforms.wxSnow }
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
@@ -57,6 +57,7 @@ export function createSea(kit: Kit, light: boolean, level: number, coast: string
         /* glsl */ `#include <common>
         uniform sampler2D waves;
         uniform float moment;
+        uniform float frozen;
         varying float offshore;
         varying vec2 onSea;
         float fromLand(vec2 p) { ${coast} }
@@ -68,7 +69,7 @@ export function createSea(kit: Kit, light: boolean, level: number, coast: string
           vec2 cell = 1.0 - abs(mod(p / ${TILE.toFixed(1)}, 2.0) - 1.0);
           float n = floor(moment);
           float high = mix(frameAt(cell, n), frameAt(cell, mod(n + 1.0, ${MOMENTS.toFixed(1)})), moment - n);
-          return (high - 0.55) * ${HEIGHT.toFixed(2)} * smoothstep(0.5, 9.0, fromLand(p));
+          return (high - 0.55) * ${HEIGHT.toFixed(2)} * smoothstep(0.5, 9.0, fromLand(p)) * (1.0 - 0.4 * frozen);
         }`
       )
       .replace(
@@ -99,7 +100,12 @@ export function createSea(kit: Kit, light: boolean, level: number, coast: string
         diffuseColor.rgb = mix(diffuseColor.rgb + vec3(0.10, 0.22, 0.20), diffuseColor.rgb, smoothstep(0.0, 6.0, offshore));
         float line = offshore + sin(clock * 0.8 + onSea.y * 0.22) * 0.35 + sin(onSea.y * 1.3 + onSea.x * 0.9) * 0.18 - grain * 1.3;
         float foam = (1.0 - smoothstep(0.25, 0.8, line)) + 0.55 * (1.0 - smoothstep(0.0, 0.22, abs(line - 1.5)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 0.94), clamp(foam, 0.0, 0.92));`
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 0.94), clamp(foam, 0.0, 0.92));
+        // Winter: pieces of ice with snow on them float by.
+        if (wxSnow > 0.002) {
+          vec4 ice = iceAt(onSea);
+          diffuseColor.rgb = mix(diffuseColor.rgb, ice.rgb, ice.a * wxSnow);
+        }`
       )
     kit.conjure(shader)
   }
@@ -112,11 +118,19 @@ export function createSea(kit: Kit, light: boolean, level: number, coast: string
   mesh.receiveShadow = true
   mesh.frustumCulled = false
 
+  let tide = 0
+  let last = 0
   /** Follows the rickshaw, so only the water near it has to move. */
   const move = (z: number, clock: number) => {
     mesh.position.z = Math.round((z - 40) / step) * step
-    uniforms.clock.value = clock
-    uniforms.moment.value = ((clock / SECONDS) * MOMENTS) % MOMENTS
+    const still = kit.weather.now.snow
+    // Cold water is slower.
+    tide += (clock - last) * (1 - still * 0.4)
+    last = clock
+    uniforms.clock.value = tide
+    uniforms.moment.value = ((tide / SECONDS) * MOMENTS) % MOMENTS
+    material.normalScale.setScalar(0.9 * (1 - still * 0.35))
+    material.shininess = 55
   }
   /** How high the water is at a place, well away from the land. The same sum as `seaAt` above. */
   const surface = (x: number, z: number) => {
@@ -133,7 +147,7 @@ export function createSea(kit: Kit, light: boolean, level: number, coast: string
         cz - z0
       )
     }
-    return level + (THREE.MathUtils.lerp(frame(n), frame((n + 1) % MOMENTS), uniforms.moment.value - n) - 0.55) * HEIGHT
+    return level + (THREE.MathUtils.lerp(frame(n), frame((n + 1) % MOMENTS), uniforms.moment.value - n) - 0.55) * HEIGHT * (1 - 0.4 * kit.weather.now.snow)
   }
   return { mesh, move, surface }
 }

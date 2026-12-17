@@ -129,7 +129,7 @@ export function RickshawRadio({ side, low, onPlaying, onClose }: RickshawRadioPr
       aria-label="Rickshaw radio"
       className={cn(
         "trip-radio fixed inset-x-3 z-40 rounded-[18px] bg-[#121212] p-2 text-white shadow-[0_24px_50px_-16px_rgb(0_0_0/0.7)] md:inset-x-auto md:top-auto md:bottom-[84px] md:w-[380px]",
-        low ? "bottom-[84px]" : "top-3",
+        low ? "bottom-[84px]" : "top-[68px]",
         side === "left" ? "md:left-5" : "md:right-5"
       )}
     >

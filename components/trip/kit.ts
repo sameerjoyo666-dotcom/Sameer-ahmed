@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { createWeather, weathered } from "@/components/trip/weather"
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 
 type Vec3 = [number, number, number]
@@ -12,7 +13,10 @@ export function createKit(light: boolean) {
   const loads = new THREE.LoadingManager()
   /** The city comes up out of the ground behind a ring of light: how far the ring has got, and from where. */
   const wave = { front: { value: 1e4 }, centre: { value: new THREE.Vector2() } }
+  const weather = createWeather()
+  trash.push(weather)
   const conjure = (shader: THREE.WebGLProgramParametersWithUniforms) => {
+    weathered(shader, weather)
     shader.uniforms.waveFront = wave.front
     shader.uniforms.waveCentre = wave.centre
     shader.vertexShader = shader.vertexShader
@@ -132,7 +136,7 @@ export function createKit(light: boolean) {
   }
   const model = (parts: Part[]) => mesh(join(parts))
 
-  return { loads, wave, conjure, keep, picture, paint, art, cube, ball, tube, cone, colored, add, join, mesh, model, dispose: () => trash.forEach((item) => item.dispose()) }
+  return { loads, wave, weather, conjure, keep, picture, paint, art, cube, ball, tube, cone, colored, add, join, mesh, model, dispose: () => trash.forEach((item) => item.dispose()) }
 }
 
 export type Kit = ReturnType<typeof createKit>

@@ -3,6 +3,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"
 
+import { BEACH_LOOK, createFall, createWeather, weathered, type Weather } from "@/components/trip/weather"
+
 const { clamp, smootherstep } = THREE.MathUtils
 /** Where the viewer stands at first, and what is looked at. */
 const EYE = new THREE.Vector3(-50, 27, 64)
@@ -12,6 +14,7 @@ const ROOM = { x: 78, back: -12, front: 12 }
 
 interface BeachOptions {
   holder: HTMLElement
+  weather: Weather
   light: boolean
   reducedMotion: boolean
   onLoad: (done: number) => void
@@ -20,7 +23,7 @@ interface BeachOptions {
 }
 
 /** Sameer's own Sea View, from Blender: a scene to walk round in, with nothing to press. */
-export function createBeach({ holder, light, reducedMotion, onLoad, onReady, onFail }: BeachOptions) {
+export function createBeach({ holder, weather: first, light, reducedMotion, onLoad, onReady, onFail }: BeachOptions) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, light ? 1.4 : 1.75))
   const canvas = renderer.domElement
@@ -55,6 +58,17 @@ export function createBeach({ holder, light, reducedMotion, onLoad, onReady, onF
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.2)
   sun.position.set(80, 67, 60)
   scene.add(sun)
+
+  const weather = createWeather()
+  const fall = keep(createFall(weather, { light, reducedMotion, room: [130, 60, 130], size: 2 }))
+  scene.add(fall.group)
+  const middle = new THREE.Vector3()
+  const setWeather = (next: Weather, atOnce = reducedMotion) => {
+    weather.set(next, atOnce)
+    canvas.style.transition = atOnce ? "" : "filter 1.2s"
+    canvas.style.filter = BEACH_LOOK[next].filter
+  }
+  setWeather(first, true)
 
   const controls = new OrbitControls(lens, canvas)
   lens.position.copy(EYE)
@@ -104,6 +118,8 @@ export function createBeach({ holder, light, reducedMotion, onLoad, onReady, onF
   }
 
   let mixer: THREE.AnimationMixer | null = null
+  /** These are slower in winter. */
+  const waves: THREE.AnimationAction[] = []
   let gone = false
   let last = 0
   const draw = (now: number) => {
@@ -144,6 +160,10 @@ export function createBeach({ holder, light, reducedMotion, onLoad, onReady, onF
       // Over the sand and the road, never in them.
       lens.position.y = Math.max(lens.position.y, 2.4)
     }
+    weather.step(delta, reducedMotion ? 0 : now / 1000)
+    for (const wave of waves) wave.timeScale = 1 - weather.now.snow * 0.4
+    lens.getWorldDirection(middle).multiplyScalar(52).add(lens.position)
+    fall.step(delta, middle)
     renderer.render(scene, lens)
   }
 
@@ -170,13 +190,21 @@ export function createBeach({ holder, light, reducedMotion, onLoad, onReady, onF
         if (object.morphTargetInfluences) object.frustumCulled = false
         const paint = object.material as THREE.MeshStandardMaterial
         if (paint.map) paint.map.anisotropy = light ? 2 : 8
+        const water = /^Sea (Water|Foam)/.test(paint.name)
+        if (!/glass/i.test(paint.name)) {
+          paint.onBeforeCompile = (shader) => weathered(shader, weather, water ? "water" : "painted")
+          paint.customProgramCacheKey = () => (water ? "water" : "painted")
+        }
         if (paint.name !== "Sea Water Edge") return
         object.renderOrder = -1
         paint.depthWrite = true
       })
       scene.add(beach)
       mixer = new THREE.AnimationMixer(beach)
-      for (const clip of animations) mixer.clipAction(clip).play()
+      for (const clip of animations) {
+        const action = mixer.clipAction(clip).play()
+        if (/sea|water|wave|ocean|foam/i.test(clip.name + clip.tracks.map((track) => track.name).join())) waves.push(action)
+      }
       await renderer.compileAsync(scene, lens)
       if (gone) return
       // Once before the paper goes, so nothing stutters behind the fire.
@@ -210,5 +238,5 @@ export function createBeach({ holder, light, reducedMotion, onLoad, onReady, onF
     renderer.forceContextLoss()
     canvas.remove()
   }
-  return { open, grab, zoom, go, reset, dispose }
+  return { open, setWeather, grab, zoom, go, reset, dispose }
 }

@@ -12,6 +12,8 @@ import { createModels } from "@/components/trip/models"
 import { createSea } from "@/components/trip/sea"
 import { createShops, type Shop } from "@/components/trip/shops"
 import { BRIGHT, sheet } from "@/components/trip/truck-art"
+import { createFall, type Weather } from "@/components/trip/weather"
+import { createSeasons } from "@/components/trip/seasons"
 import { createTruck } from "@/components/trip/vehicles"
 
 /** In driving order. Each one gets its own stretch of the zigzag. */
@@ -69,6 +71,8 @@ export interface WorldHandle {
   /** While music plays, the rickshaw dances to it. */
   dance: (on: boolean) => void
   setMode: (mode: Mode) => void
+  /** Changes the weather everywhere along the road. */
+  setWeather: (weather: Weather) => void
   /** Goes up to the shop at this stop, or back to the road. */
   visit: (stop: StopId | null) => void
   /** How far the visit is: 0 for the first view of the shop, 1 for the second, and anything between. */
@@ -88,8 +92,8 @@ export interface WorldHandle {
   steer: (x: number, y: number) => void
   /** The scroll position that matches where the rickshaw is now. */
   scrollHere: () => number
-  /** On its way to this stop: the shops it passes do not count. */
-  rideTo: (stop: StopId) => void
+  /** Rides along the road to this stop at an easy speed, and the page scrolls with it. The shops it passes do not count. With null it stops where it is. `onEnd` is called on arrival, or when something else took over. */
+  rideTo: (stop: StopId | null, onEnd?: () => void) => void
 }
 
 interface WorldOptions {
@@ -125,7 +129,7 @@ const NAMES: Record<StopId, string> = {
   bazaar: "My work",
   dhaba: "Skills",
   store: "Experience",
-  valley: "Brands",
+  valley: "Testimonials",
   mountains: "Services",
   contact: "Contact",
 }
@@ -242,7 +246,7 @@ interface Landmark {
 
 export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFont, designs, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown }: WorldOptions) {
   const kit = createKit(light)
-  const { keep, paint, picture, ball, colored } = kit
+  const { keep, paint, picture, ball } = kit
   const root = new THREE.Group()
   scene.add(root)
   const path = layRoad()
@@ -269,6 +273,10 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   scene.add(sun, sun.target, sky)
   scene.background = new THREE.Color()
   scene.fog = new THREE.Fog("#ffffff", 40, 100)
+  const { weather } = kit
+  const fall = keep(createFall(weather, { light, reducedMotion, room: [54, 26, 54], size: 1 }))
+  root.add(fall.group)
+  const aloft = new THREE.Vector3()
 
   const colors = STOPS.map((id) => {
     const { ground, grass, sun: day, shade, lamps } = MOODS[id]
@@ -295,6 +303,9 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   const pushColor = (color: THREE.Color, times = 1, dark = 1) => {
     for (let i = 0; i < times; i += 1) shades.push(color.r * dark, color.g * dark, color.b * dark)
   }
+  /** The ground has its own paint, since only there the weather is drawn in detail. */
+  const landPaint = keep(new THREE.MeshLambertMaterial({ vertexColors: true }))
+  landPaint.defines = { ...landPaint.defines, GROUND: 1 }
   const finish = (material: THREE.Material, smooth = false) => {
     const geometry = keep(new THREE.BufferGeometry())
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(points.splice(0), 3))
@@ -329,7 +340,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
           pushColor(moodAt(pz, "ground", tint), 1, patches(px, pz))
         }
       }
-  finish(colored, true)
+  finish(landPaint, true)
 
   // Banks down to the water, and a pale line where they meet.
   const bank = (outline: [number, number][], out: 1 | -1) => {
@@ -347,7 +358,9 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   bank(west, 1)
   bank(east, -1)
   bank(front, 1)
-  finish(keep(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })))
+  const groundPaint = keep(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))
+  groundPaint.defines = { ...groundPaint.defines, GROUND: 1 }
+  finish(groundPaint)
   // The beach.
   /** Height of the sand, this far inland from the old edge of the land. */
   const sandAt = (inland: number) => (inland > -0.3 ? 0.035 : lerp(0.035, SEA - 0.35, (-0.3 - inland) / 4.1))
@@ -363,7 +376,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
         pushColor(tint)
       }
     }
-  finish(colored, true)
+  finish(landPaint, true)
   const glsl = (value: number) => value.toFixed(5)
   // The same outline as westAt and eastAt, for the water.
   const sea = createSea(
@@ -417,7 +430,9 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     moodAt(ROUND.at.y, "ground", tint).lerp(pale, 0.75)
     pushColor(tint, 6, 1.35)
   }
-  const paving = finish(keep(new THREE.MeshLambertMaterial({ vertexColors: true, map: asphalt, side: THREE.DoubleSide })), true)
+  const pavingPaint = keep(new THREE.MeshLambertMaterial({ vertexColors: true, map: asphalt, side: THREE.DoubleSide }))
+  pavingPaint.defines = { ...pavingPaint.defines, GROUND: 1, PAVED: 1 }
+  const paving = finish(pavingPaint, true)
   paving.geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2))
 
   const nearRoad = (x: number, z: number, r: number) => path.points.some((p) => Math.abs(p.y - z) < r && Math.hypot(p.x - x, p.y - z) < r)
@@ -493,7 +508,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
           pushColor(rim.copy(green).lerp(moodAt(pz, "ground", tint), THREE.MathUtils.smoothstep(out, 0.7, 1)), 1, patches(px, pz))
         }
       }
-    finish(colored, true)
+    finish(landPaint, true)
   }
   landmark("Habib Bank Plaza", karachi.plaza(), "city", 0.06, 6.8, 2.2, 0.62)
   {
@@ -598,11 +613,10 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   // Smaller ones at the side of the road, never on it.
   for (const [file, stop, along, off, spin] of [
     ["dog", "top", 0.14, 2.7, 0.4], ["dog", "store", -0.24, 2.8, 0.6], ["dog", "contact", -0.07, 2.9, 0.2],
-    ["cat", "city", -0.25, 2.9, 1], ["cat", "seaview", -0.26, 3, -0.8], ["cat", "bazaar", -0.2, 2.8, 0.7], ["cat", "contact", 0.09, 3, -0.6],
     ["chicken", "city", -0.43, 3, 0.5], ["chicken", "dhaba", -0.17, 2.8, 1.4], ["chicken", "dhaba", -0.15, 3.5, -0.9], ["chicken", "dhaba", 0.2, -3, 2.2], ["chicken", "store", 0.17, 2.9, -1.2],
     ["chicken", "store", 0.19, 3.6, 0.8], ["chicken", "store", 0.15, -3, 2.6], ["chicken", "valley", 0.25, 3.2, 1],
   ] as [string, StopId, number, number, number][])
-    prop(file, stop, along, off, 0.5, file === "dog" ? 1 : file === "cat" ? 1.15 : 0.9, spin)
+    prop(file, stop, along, off, 0.5, file === "dog" ? 1 : 0.9, spin)
   // Parakeets on the signs, and one on the crates.
   for (const { id, shop } of sites) {
     if (!["bazaar", "dhaba", "valley", "contact"].includes(id)) continue
@@ -614,14 +628,16 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   const flights = ([
     ["robin", "seaview", -0.5, -7, 5.6, 6, 0.42, 1.3], ["robin", "seaview", -0.5, -8, 6.6, 7.4, 0.36, 1.2], ["robin", "seaview", -0.44, -6, 5, 5, 0.5, 1.15], ["robin", "seaview", -0.4, -9, 7.2, 8, 0.33, 1.25],
     ["robin", "top", 0.1, 4, 7.4, 8, 0.34, 1.2], ["robin", "city", 0.3, 2, 8, 9, 0.3, 1.2], ["robin", "dhaba", 0, 2, 7.6, 9, 0.32, 1.2], ["robin", "valley", -0.1, 3, 7, 8, 0.36, 1.25], ["robin", "valley", 0, 2, 8, 9.5, 0.3, 1.2], ["robin", "contact", 0, 3, 8.4, 8, 0.34, 1.2],
+    // A flock over every stop, in the morning only.
+    ...STOPS.flatMap((stop, k) => [0, 1, 2, 3].map((i) => ["robin", stop, -0.16 + i * 0.1, 1 - i * 1.3, 5.2 + i * 0.55, 5.5 + i * 0.5, (k % 2 ? -1 : 1) * 0.4, 1.15, true])),
     ["bee", "valley", 0.17, 6.6, 2.4, 1.1, 1.3, 0.7], ["bee", "valley", 0.2, 7, 2.9, 0.8, -1.7, 0.6],
-  ] as [string, StopId, number, number, number, number, number, number][]).map(([file, stop, along, off, high, round, speed, scale], i) => {
+  ] as [string, StopId, number, number, number, number, number, number, boolean?][]).map(([file, stop, along, off, high, round, speed, scale, early], i) => {
     const bird = new THREE.Group()
     const { x, z } = place(stopOf(stop), along, off)
     bird.scale.setScalar(scale * (file === "robin" ? 0.5 : 0.7))
     root.add(bird)
     props.add(file, bird, z)
-    return { bird, x, z, high, round, speed, late: i * 2.1 }
+    return { bird, x, z, high, round, speed, late: early ? i * 0.35 : i * 2.1, early }
   })
 
   // Saddar: small shops, a tall house, an old wall, a street lamp with a sign.
@@ -918,11 +934,42 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     if (!nearRoad(x, z, ROAD + 1.2)) plant("palm", x, z, scale)
   }
   for (const [turn, scale] of [[0.4, 0.7], [1.5, 0.6], [2.7, 0.7], [3.6, 0.6], [4.7, 0.7], [5.6, 0.6]]) plant("bush", ROUND.at.x + Math.cos(turn) * 3.3, ROUND.at.y + Math.sin(turn) * 3.3, scale)
+  // What the seasons bring. It goes where there is still room, close to the road first.
+  const seasonal = STOPS.map((_, stop) => {
+    const find = (many: number, r: number, height: number) => {
+      const found: { x: number; z: number }[] = []
+      for (let tries = 0; found.length < many && tries < 900; tries += 1) {
+        const off = r + ROAD + 0.7 + (tries / 900) * 7 * random()
+        const at = place(stop, (random() - 0.5) * 0.9, random() < 0.5 ? off : -off)
+        if (!roomFor(at.x, at.z, r, height)) continue
+        taken.push({ x: at.x, z: at.z, r })
+        found.push({ x: at.x, z: at.z })
+      }
+      return found
+    }
+    return { big: find(2, 1.7, 1.6), small: find(light ? 3 : 5, 0.95, 1.6) }
+  })
+  const heaps: Spot[] = []
+  for (let tries = 0; heaps.length < (light ? 150 : 330) && tries < 4000; tries += 1) {
+    const z = lerp(FIRST, LAST, random())
+    const [x, r] = [lerp(westAt(z), eastAt(z), random()), 0.6 + random() * random() * 1.7]
+    if (onLand(x, z, r) && !nearRoad(x, z, ROAD + 0.5 + r) && !taken.some((other) => Math.hypot(other.x - x, other.z - z) < other.r * 0.7 + r * 0.5)) heaps.push({ x, z, r })
+  }
+  const edges: { x: number; z: number; turn: number }[] = []
+  for (let s = 2; s < path.length - 2; s += light ? 1.5 : 0.95)
+    for (const side of [-1, 1]) {
+      const [x, , z] = edgeAt(s, side * (ROAD + 0.5 + random() * 0.2), 0)
+      const d = heading(s)
+      if (!nearRoad(x, z, ROAD + 0.2) && onLand(x, z, 0.3)) edges.push({ x, z, turn: -Math.atan2(d.y, d.x) })
+    }
+  const seasons = createSeasons({ kit, root, light, reducedMotion, spots: seasonal, heaps, edges, solids })
+
   // Split by depth, so only what is near the screen is drawn.
   const TREES = /^(elm|sakura|desert|palm|pine)/
   const strips: { mesh: THREE.Mesh; from: number; to: number }[] = []
   /** Things that can stand in the way when a building is looked at, and how to take some of them out. */
   const screens: { spots: Spot[]; was: string; hide: (gone: Set<number>) => void }[] = []
+  const manyShadow = keep(new THREE.MeshDepthMaterial())
   const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0)
   const sow = (shape: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], at: THREE.Matrix4[], long: number, shadow: boolean, stands = at, tall = false) => {
     const groups = new Map<number, THREE.Matrix4[]>()
@@ -938,6 +985,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       mesh.castShadow = shadow
       mesh.receiveShadow = true
       mesh.frustumCulled = false
+      // Its own paint for the shadow: sharing one with single things has it checked again for every one of them.
+      if (shadow && ![material].flat().some((one) => one.alphaTest > 0)) mesh.customDepthMaterial = manyShadow
       root.add(keep(mesh))
       strips.push({ mesh, from: key * long, to: key * long + long })
       if (tall)
@@ -951,7 +1000,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
         })
     }
   }
-  for (const crop of Object.values(crops)) sow(crop.shape, colored, crop.at, 14, true)
+  const cropPaint = keep(new THREE.MeshLambertMaterial({ vertexColors: true }))
+  for (const crop of Object.values(crops)) sow(crop.shape, cropPaint, crop.at, 14, true)
   /** What only grows far away, and can come after the start. */
   const later: (() => void)[] = []
   /** Three trees that share their bark and leaves come in one file. */
@@ -972,6 +1022,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       model.updateMatrixWorld(true)
       model.traverse((part) => {
         if (!(part instanceof THREE.Mesh)) return
+        // The seasons colour what is green on it.
+        if (!kind.startsWith("lamp") && !kind.startsWith("mush")) part.material.defines = { ...part.material.defines, LEAF: 1 }
         // Their leaves are made for a brighter sun than this one.
         (part.material as THREE.MeshLambertMaterial).color.setScalar({ elm: 2.1, sakura: 1.1, palm: 1.15, palm2: 1.15, pine: 1.5, mushred: 1, mushbrown: 1 }[kind] ?? (kind.startsWith("lamp") ? 1.7 : undefined) ?? 1.45)
         sow(part.geometry, part.material, at.map((matrix) => matrix.clone().multiply(part.matrixWorld)), 14, true, at, TREES.test(kind))
@@ -1045,7 +1097,9 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   })
   fetchModel("grass", (model) =>
     model.children.forEach((tuft, i) => {
-      if (tuft instanceof THREE.Mesh) sow(tuft.geometry, tuft.material, tufts[i], 28, false)
+      if (!(tuft instanceof THREE.Mesh)) return
+      tuft.material.defines = { ...tuft.material.defines, LEAF: 2 }
+      sow(tuft.geometry, tuft.material, tufts[i], 28, false)
     })
   )
 
@@ -1238,9 +1292,12 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       const gap = Math.hypot(at.x - rickshaw.position.x, at.y - rickshaw.position.z)
       if (gap < least) [least, best] = [gap, s]
     }
+    return pageAt(best)
+  }
+  const pageAt = (place: number) => {
     for (let i = 1; i < keys.length; i += 1) {
       const [a, b] = [keys[i - 1], keys[i]]
-      if (best <= b[1]) return lerp(a[0], b[0], clamp((best - a[1]) / (b[1] - a[1] || 1), 0, 1))
+      if (place <= b[1]) return lerp(a[0], b[0], clamp((place - a[1]) / (b[1] - a[1] || 1), 0, 1))
     }
     return keys[keys.length - 1][0]
   }
@@ -1532,17 +1589,52 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     closeUp = visiting
     wanted = seen = 0
   }
-  let bound: { stop: StopId; until: number } | null = null
-  const rideTo = (stop: StopId) => {
-    bound = { stop, until: performance.now() + 6000 }
+  let bound: StopId | null = null
+  /** A ride to a shop that was asked for: where to, how fast it goes now and at most, and the wait before it sets off. */
+  let trip: { to: number; speed: number; most: number; wait: number; page: number | null; onEnd?: () => void } | null = null
+  const endTrip = () => {
+    const ended = trip
+    trip = bound = null
+    ended?.onEnd?.()
+  }
+  const rideTo = (stop: StopId | null, onEnd?: () => void) => {
+    endTrip()
+    if (!stop) return
+    bound = stop
+    trip = { to: path.stopAt(STOPS.indexOf(stop), 0), speed: 0, most: 0, wait: 0.3, page: null, onEnd }
     // It should be standing there on arrival.
     sites.find(({ id }) => id === stop)?.shop.load()
+  }
+  /** Moves it along by one frame, and the page with it. */
+  const onTrip = (delta: number) => {
+    if (!trip) return
+    trip.wait -= delta
+    if (trip.wait > 0) return
+    // Somebody scrolls: theirs to decide.
+    if (trip.page !== null && Math.abs(window.scrollY - trip.page) > 30) return endTrip()
+    const left = trip.to - place0
+    // A quick ride: two or three seconds, also from one end of the map to the other.
+    trip.most ||= clamp(Math.abs(left) / 1.6, 26, 130)
+    trip.speed = Math.min(trip.most, trip.speed + trip.most * 2.4 * delta, Math.sqrt(2 * trip.most * 1.5 * Math.abs(left)) + 0.6)
+    const by = trip.speed * delta
+    const there = reducedMotion || Math.abs(left) <= by
+    place0 = there ? trip.to : place0 + Math.sign(left) * by
+    const stops = keys.filter(([, place]) => place === trip!.to)
+    const page = there && stops.length ? (stops[0][0] + stops[stops.length - 1][0]) / 2 : pageAt(place0)
+    window.scrollTo({ top: page, behavior: "instant" })
+    trip.page = window.scrollY
+    if (there) endTrip()
+  }
+  const setWeather = (next: Weather) => {
+    seasons.prepare(next)
+    weather.set(next, reducedMotion || !shown)
   }
   const lookFrom = (step: number) => {
     wanted = reducedMotion ? Math.round(step) : step
   }
   const setMode = (next: Mode) => {
     if (next === mode) return
+    if (next !== "scroll") endTrip()
     if (mode === "drive") {
       astray.set(rickshaw.position.x, rickshaw.position.z)
       stick.set(0, 0)
@@ -1623,11 +1715,13 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       speed = drive
       way.set(Math.cos(turned), -Math.sin(turned))
     } else {
-      const goal = goalAt()
+      const asked = !!trip
+      let before = place0
+      onTrip(delta)
+      const goal = asked ? place0 : goalAt()
       // After a long jump down the page, arrive instead of racing the whole way.
-      if (Math.abs(goal - place0) > 60) place0 = goal - Math.sign(goal - place0) * 25
-      const before = place0
-      place0 = reducedMotion ? goal : damp(place0, goal, 4.5, delta)
+      if (Math.abs(goal - place0) > 60) before = place0 = goal - Math.sign(goal - place0) * 25
+      place0 = asked || reducedMotion ? goal : damp(place0, goal, 4.5, delta)
       speed = (place0 - before) / Math.max(delta, 0.001)
       astray.multiplyScalar(reducedMotion ? 0 : Math.exp(-3 * delta))
       const at = path.at(place0, spot)
@@ -1716,6 +1810,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       object.position.y = mark.base + mark.hop + (mark.floats && !reducedMotion ? Math.sin(clock * 1.3 + i) * 0.12 : 0)
       if (mark.floats && !reducedMotion) object.rotation.z = Math.sin(clock * 0.9 + i * 2) * 0.05
     })
+    for (const { shop } of sites) shop.alive(reducedMotion ? 0 : clock)
     for (const strip of strips) strip.mesh.visible = strip.to > back && strip.from < ahead
 
     sea.move(z, reducedMotion ? 0 : clock)
@@ -1726,8 +1821,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       fish.position.set(x, sea.surface(x, at) - 0.21, at)
       fish.rotation.y = Math.atan2(-Math.cos(t) * 1.3, -Math.sin(t)) + (reducedMotion ? 0 : Math.sin(clock * 3 + late) * 0.1)
     }
-    for (const { bird, x: cx, z: cz, high, round, speed, late } of flights) {
-      bird.visible = cz > back - 8 && cz < ahead + 8
+    for (const { bird, x: cx, z: cz, high, round, speed, late, early } of flights) {
+      bird.visible = cz > back - 8 && cz < ahead + 8 && (!early || weather.wanted() === "morning")
       if (!bird.visible) continue
       const t = (reducedMotion ? 0 : clock * speed) + late
       bird.position.set(cx + Math.cos(t) * round, high + Math.sin(t * 1.7) * 0.5, cz + Math.sin(t) * round * 0.75)
@@ -1742,14 +1837,13 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
 
     // The shops, and the one that can be visited from here.
     let near: StopId | null = null
-    if (bound && performance.now() > bound.until) bound = null
     for (const site of sites) {
       const { shop } = site
       const gap = Math.hypot(shop.group.position.x - x, shop.group.position.z - z)
       if (gap > 75) continue
       shop.load()
       const ring = rings.find(({ id }) => id === site.id)
-      if (ring && (!bound || bound.stop === site.id) && Math.hypot(ring.ring.position.x - x, ring.ring.position.z - z) < 4.5 && layout.stops.some((stop) => stop.id === site.id)) {
+      if (ring && (!bound || bound === site.id) && Math.hypot(ring.ring.position.x - x, ring.ring.position.z - z) < 4.5 && layout.stops.some((stop) => stop.id === site.id)) {
         near = site.id
         if (shown && !ring.done) {
           ring.done = true
@@ -1761,7 +1855,6 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
         }
       }
     }
-    if (near) bound = null
     if (!near && !bound && Math.hypot(seaBoard.position.x - x, seaBoard.position.z - z) < 11.5) near = "seaview"
     if (near !== nearStop) onNear((nearStop = near))
     // It jumps up with a white line round it, until it is visited or left behind.
@@ -1825,6 +1918,14 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     moodAt(z - 6, "ground", sky.groundColor)
     const fog = scene.fog as THREE.Fog
     moodAt(z - 24, "ground", fog.color).lerp(sky.color, 0.35)
+    weather.step(delta, reducedMotion ? 0 : clock)
+    const { now } = weather
+    sun.color.lerp(now.sun, now.sunMix)
+    sun.intensity = 3.5 * now.sunPower
+    sky.color.lerp(now.shade, now.shadeMix)
+    sky.intensity = 1.5 * now.shadePower
+    fog.color.lerp(now.fog, now.fogMix)
+    glowPaint.color.setScalar(now.lamps)
     ;(scene.background as THREE.Color).copy(fog.color)
 
     // Camera: tilted, following the rickshaw down the zigzag.
@@ -1917,7 +2018,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       box.visible = (there > 0 || gaze > 0) && night === i
       if (!box.visible) return
       load()
-      air.opacity = Math.max(there, gaze) * (night ? 0.75 : 0.6)
+      air.opacity = Math.max(there, gaze) * (night ? 0.75 : 0.6) * now.skyPower
+      air.color.copy(now.sky)
       box.position.copy(lens.position)
     })
     let beside = narrow || driving ? 0 : (dwell.find(({ from, to }) => window.scrollY >= from && window.scrollY <= to)?.side ?? 0)
@@ -1937,11 +2039,14 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       pinned.style.transform = `translate(${clamp(px, 100, width - 100).toFixed(1)}px, ${clamp(py, 90, view - 150).toFixed(1)}px)`
     }
     const beyond = Math.max(0, far * (hand.at[2] - 1))
-    fog.near = far + 12 + beyond
-    fog.far = far + 62 + beyond
+    fog.near = (far + 12) * lerp(1, now.clear, 1 - there) + beyond
+    fog.far = (far + 62) * now.clear + beyond
     const centre = x - (shift * width * 0.215 * 2 * tan * far) / tall
     // The sun swings round with the road, so it always shines on the front of the shops.
-    sun.position.set(centre - 27 * Math.cos((z / SIDE - 0.5) * Math.PI), 34, z - 5 + 25)
+    sun.position.set(centre - 27 * Math.cos((z / SIDE - 0.5) * Math.PI), 34 * now.sunHigh, z - 5 + 25)
+    fall.group.visible = shown
+    if (shown) seasons.step(delta, clock, { x, z }, back, ahead, eye, Math.max(there, watched?.ride ? 0 : gaze * 0.6))
+    fall.step(delta, aloft.set(eye.x, 11, eye.z + 4))
     sun.target.position.set(centre, 0, z - 5)
   }
 
@@ -1953,7 +2058,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     if (inside > 0 && (!cards || !visiting || atBoard < 0.5)) return null
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(new THREE.Vector2(((event.clientX - r.left) / r.width) * 2 - 1, 1 - ((event.clientY - r.top) / r.height) * 2), lens)
-    const targets = inside > 0 ? cards! : [rickshaw, ...loose.map((item) => item.mesh), ...landmarks.map((mark) => mark.object)].filter((object) => object.visible)
+    const targets = inside > 0 ? cards! : [rickshaw, ...seasons.targets(), ...loose.map((item) => item.mesh), ...landmarks.map((mark) => mark.object)].filter((object) => object.visible)
     let found: THREE.Object3D | null = ray.intersectObjects(targets, true)[0]?.object ?? null
     while (found && !targets.includes(found)) found = found.parent
     return found
@@ -1979,7 +2084,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     if (found.userData.honk) {
       squashSpeed += 5
       if (ride()) onRide()
-    } else if (found.userData.loose !== undefined) knock(loose[found.userData.loose], (Math.random() - 0.5) * 4, 6 + Math.random() * 2, (Math.random() - 0.5) * 3)
+    } else if (found.userData.season !== undefined) seasons.tap(found.userData.season)
+    else if (found.userData.loose !== undefined) knock(loose[found.userData.loose], (Math.random() - 0.5) * 4, 6 + Math.random() * 2, (Math.random() - 0.5) * 3)
     else {
       const mark = landmarks[found.userData.mark]
       const site = sites.find((item) => item.mark === mark)
@@ -2005,5 +2111,5 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     kit.dispose()
     void audio?.close()
   }
-  return { open, isOpen: () => opened, isSettled: () => settled, step, setLayout, honk, wheel, dance, visit, look: lookFrom, point, press, orbit, aim, lookAway, pinTo, outlined, focus, setMode, steer, scrollHere, rideTo, dispose }
+  return { open, isOpen: () => opened, isSettled: () => settled, step, setLayout, honk, wheel, dance, visit, look: lookFrom, point, press, orbit, aim, lookAway, pinTo, outlined, focus, setMode, steer, scrollHere, rideTo, setWeather, dispose }
 }
