@@ -11,7 +11,7 @@ export const CAPABILITIES = [
   { num: "08", title: "Character design", desc: "Original characters and illustrations." },
   { num: "09", title: "Storyboarding", desc: "Launch reels, ads and interactive flows." },
   { num: "10", title: "Game art and UI", desc: "2D environments, props and HUDs in Unity." },
-  { num: "11", title: "AI coding tools", desc: "I used them to build the Chalo website." },
+  { num: "11", title: "AI tools", desc: "I use Figma, Claude, ChatGPT, Muse, Grok, Perplexity and other AI tools." },
 ]
 
 export const EXPERIENCE = [
@@ -19,43 +19,31 @@ export const EXPERIENCE = [
     period: "2026 – PRESENT",
     role: "Graphic Designer & Video Editor",
     company: "Backtech · Onsite (USA Brands)",
-    detail:
-      "I design for three US brands: Prepaid Recon, The Paleta Bar in Houston, and Backtech itself. The work is event print, social campaigns, outbound marketing and website UX audits.",
   },
   {
     period: "2025 – 2026",
     role: "Social Media Manager & UI/UX Designer",
     company: "Chalo Technologies Pvt. · Onsite",
-    detail:
-      "I designed Chalo, a carpool app, from scratch and tested it with users. I also made its splash animations, built the website with AI coding tools, and ran the billboards and paid Meta ads.",
   },
   {
     period: "2023 – 2024",
     role: "UI/UX Product Designer",
     company: "Silk Crafts Inc · Remote",
-    detail:
-      "I designed a SaaS platform for web, iOS and Android, and made its onboarding clearer. The apps follow Material Design and Apple's guidelines.",
   },
   {
     period: "2022 – 2023",
     role: "Senior Graphic Designer",
     company: "DES Pakistan (NGO) · Onsite",
-    detail:
-      "I made the graphics for more than five national campaign events: logos, badges, shirts, letterheads and everything digital.",
   },
   {
     period: "2020 – 2021",
     role: "Print Designer",
     company: "My Gulf Printing · Freelance",
-    detail:
-      "I designed logos, brand guidelines, menus, brochures and social posts for more than ten clients.",
   },
   {
     period: "2019 – 2020",
     role: "Junior Graphics Designer",
     company: "Indus Advertising Agency · Remote",
-    detail:
-      "I made menus, business cards and promotional print, usually on short agency deadlines.",
   },
 ]
 

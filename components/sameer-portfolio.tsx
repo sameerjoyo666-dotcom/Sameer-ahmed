@@ -34,7 +34,7 @@ const CAPABILITIES = [
   { num: "08", title: "Character design", desc: "Original characters and illustrations." },
   { num: "09", title: "Storyboarding", desc: "Launch reels, ads and interactive flows." },
   { num: "10", title: "Game art and UI", desc: "2D environments, props and HUDs in Unity." },
-  { num: "11", title: "AI coding tools", desc: "I used them to build the Chalo website." },
+  { num: "11", title: "AI tools", desc: "I use Figma, Claude, ChatGPT, Muse, Grok, Perplexity and other AI tools." },
 ]
 
 const EXPERIENCE = [

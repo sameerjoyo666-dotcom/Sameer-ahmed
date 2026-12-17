@@ -192,7 +192,7 @@ export function ShopTour({ id, name, cards, open, onClose, onStep, onPoint, onPr
                       <button
                         type="button"
                         onClick={() => goTo(i + 1)}
-                        className="min-h-11 rounded-full bg-[#111216] px-5 text-[14.5px] font-semibold whitespace-nowrap text-white transition-[background-color,scale] duration-200 hover:bg-[#34363d] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038FF]"
+                        className="min-h-11 rounded-full bg-[#0038FF] px-5 text-[14.5px] font-semibold whitespace-nowrap text-white transition-[background-color,scale] duration-200 hover:bg-[#002bc4] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038FF]"
                       >
                         {i === cards.length - 1 ? "Done" : "Next"}
                       </button>

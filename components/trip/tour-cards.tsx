@@ -64,18 +64,22 @@ export const SKILLS: TourCard[] = [
   { title: "Motion, characters and games", body: <Points items={some(CAPABILITIES, 6, 7, 8, 9)} /> },
 ]
 
+const jobs = (...picks: number[]) => <Points items={some(EXPERIENCE, ...picks).map((item) => ({ title: item.role, desc: `${item.company}, ${item.period.replace("PRESENT", "Present")}` }))} />
+
+/** Three jobs to a card: what, where and when. */
 export const JOBS: TourCard[] = [
-  ...EXPERIENCE.map((item) => ({ title: item.role, note: `${item.company}, ${item.period.replace("PRESENT", "Present")}`, body: item.detail })),
+  { title: "2023 to now", body: jobs(0, 1, 2) },
+  { title: "2019 to 2023", body: jobs(3, 4, 5) },
   {
     title: "Studies and certificates",
     body: <Points items={[{ title: "Communication Design", desc: "University of Sindh, 2022 – 2025" }, ...CERTIFICATES.map((item) => ({ title: item.title, desc: `${item.org}, ${item.year}` }))]} />,
   },
 ]
 
-/** Word for word: one card for each person. */
+/** Word for word: one card for each person, the LinkedIn one first. */
 export const TESTIMONIALS: TourCard[] = [
-  ...CLIENT_QUOTES.map((quote) => ({ title: quote.by, note: quote.role, body: <Review quote={quote} stars /> })),
   ...TEAM_QUOTES.map((quote) => ({ title: quote.by, note: quote.role, body: <Review quote={quote} /> })),
+  ...CLIENT_QUOTES.map((quote) => ({ title: quote.by, note: quote.role, body: <Review quote={quote} stars /> })),
 ]
 
 const offer = (...picks: number[]) => (
