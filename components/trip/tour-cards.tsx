@@ -1,4 +1,4 @@
-import { CAPABILITIES, CERTIFICATES, CLIENT_QUOTES, EXPERIENCE, LINKEDIN, MODEL_CREDITS, SERVICES, TEAM_QUOTES, type Quote } from "@/components/trip/content"
+import { CAPABILITIES, CERTIFICATES, CLIENT_QUOTES, EXPERIENCE, LINKEDIN, MODEL_CREDITS, TEAM_QUOTES, type Quote } from "@/components/trip/content"
 import type { TourCard } from "@/components/trip/shop-tour"
 
 const EMAIL = "sameerahmednasrullah@gmail.com"
@@ -82,23 +82,22 @@ export const TESTIMONIALS: TourCard[] = [
   ...CLIENT_QUOTES.map((quote) => ({ title: quote.by, note: quote.role, body: <Review quote={quote} stars /> })),
 ]
 
-const offer = (...picks: number[]) => (
-  <ul>
-    {some(SERVICES, ...picks).map((item) => (
-      <li key={item.num}>
-        <a href={`mailto:${EMAIL}?subject=${encodeURIComponent(`Project Inquiry: ${item.title}`)}`} className="group block py-2 leading-snug focus-visible:outline-2 focus-visible:outline-[#0038FF]">
-          <span className="font-semibold text-[#111216] underline decoration-black/25 underline-offset-4 group-hover:text-[#0038FF]">{item.title}</span>
-          <span className="block text-[14.5px]">{item.desc}</span>
-        </a>
-      </li>
-    ))}
-  </ul>
-)
-
 export const OFFERS: TourCard[] = [
-  { title: "Brand and packaging", note: "Press any of these to email me about it.", body: offer(0, 1, 3, 8) },
-  { title: "Campaigns and print", body: offer(2, 5, 6, 7) },
-  { title: "Screens and motion", note: "If what you need isn't here, ask anyway.", body: offer(4, 10, 11, 9) },
+  {
+    title: "I help brands stand out",
+    body: (
+      <>
+        <p className="text-[#111216]">
+          I&apos;m a visionary designer who helps brands stand out. I give a brand its logo, identity and creative direction, then carry that look through packaging, print, illustration, pitch decks and company profiles. I manage social media from the first
+          content idea to the final post, and I do the work of a brand manager too: planning campaigns, talking to clients, handling vendors and keeping everything on brand. I produce videos and motion graphics from concept to final cut. I also design and
+          develop websites, apps and working prototypes, each built on a unique concept, with no AI slop.
+        </p>
+        <a href={`mailto:${EMAIL}?subject=${encodeURIComponent("Project Inquiry")}`} className={`${LINK} mt-1 underline underline-offset-4`}>
+          Email me about your project
+        </a>
+      </>
+    ),
+  },
 ]
 
 export const CHAI: TourCard[] = [

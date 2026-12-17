@@ -47,21 +47,6 @@ export const EXPERIENCE = [
   },
 ]
 
-export const SERVICES = [
-  { num: "01", title: "Brand identity", desc: "A logo, colours, type and the guidelines to use them." },
-  { num: "02", title: "Logo design", desc: "A wordmark, a symbol, or both." },
-  { num: "03", title: "Social media design", desc: "Campaign posts and Meta ad sets." },
-  { num: "04", title: "Packaging design", desc: "Labels and packs for shop shelves." },
-  { num: "05", title: "Website and app UI", desc: "Responsive screens, tested with users." },
-  { num: "06", title: "Print design", desc: "Event material, billboards and vinyl wraps, ready for press." },
-  { num: "07", title: "Pitch decks", desc: "Slides that explain your idea in order, one point at a time." },
-  { num: "08", title: "Company profiles", desc: "A document that says who you are and what you do." },
-  { num: "09", title: "Creative direction", desc: "One look for the whole campaign, from concept to launch." },
-  { num: "10", title: "Illustration", desc: "Editorial art and characters." },
-  { num: "11", title: "Motion", desc: "Splash screens, small interface animations and video edits." },
-  { num: "12", title: "Prototypes", desc: "Working prototypes, built with AI coding tools." },
-]
-
 export const CERTIFICATES = [
   { year: "2024", title: "Foundations of User Experience (UX) Design", org: "Google" },
   { year: "2023", title: "Aesthetics of Editing", org: "ITeachStuff" },
@@ -119,6 +104,7 @@ export const TEAM_QUOTES: Quote[] = [
 
 /** The licences of these models ask for the maker's name and a link. */
 export const MODEL_CREDITS: { title: string; by: string; id: string; licence?: string }[] = [
+  { title: "2009 BMW X5 XDrive 4.8i", by: "tonielpro520", id: "08b867223842444baaf88bd442991c5f" },
   { title: "Cafe House", by: "reightar", id: "cff33d40499f4445a9c55f3a381b2263" },
   { title: "Ancient Egyptian Scroll Maker", by: "MaaikeWaegebaert", id: "6253367f23bf42c689ba614a1d6a835a" },
   { title: "Egyptian stone mason's shop", by: "Gert Braeckman", id: "b709a8ae769345888211c1eeabe7b804" },

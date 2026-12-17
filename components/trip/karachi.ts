@@ -3,7 +3,7 @@ import type { Kit, Part } from "@/components/trip/kit"
 import { BRIGHT, shopSign } from "@/components/trip/truck-art"
 
 /** Places people know Karachi by. */
-export function createKarachi({ keep, cube, ball, tube, cone, model, art, paint, add }: Kit, urduFont: string) {
+export function createKarachi({ keep, cube, ball, tube, cone, model, art, paint, add }: Kit, urduFont: string | null) {
   /** Habib Bank Plaza, the round tower. */
   const plaza = () => {
     const parts: Part[] = [

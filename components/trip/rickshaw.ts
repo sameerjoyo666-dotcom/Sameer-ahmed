@@ -4,35 +4,39 @@ import type { FetchModel } from "@/components/trip/models"
 import { createMistDriver } from "@/components/trip/mist-driver"
 import { BRIGHT, rosette, sheet } from "@/components/trip/truck-art"
 
-/** The radius of its wheels. */
-export const WHEEL = 0.289
+/** The radius of the wheels. */
+const WHEEL = { rickshaw: 0.289, car: 0.32 }
 
-/** Sameer's own rickshaw, from Blender. It points along +x. */
-export function createRickshaw(kit: Kit, fetchModel: FetchModel, light: boolean) {
+/** Sameer's own rickshaw, from Blender, or a car for visitors from the US. It points along +x. */
+export function createRickshaw(kit: Kit, fetchModel: FetchModel, light: boolean, us: boolean) {
   const { keep, picture } = kit
   const rickshaw = new THREE.Group()
   const cab = new THREE.Group()
   rickshaw.add(cab)
   const wheels: THREE.Object3D[] = []
-  fetchModel(light ? "rickshaw-small" : "rickshaw", (model) => {
+  const carPaint = keep(new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, specular: "#2a2e34", shininess: 90 }))
+  carPaint.defines = { ...carPaint.defines, SEASON: 1 }
+  fetchModel(`${us ? "us/car" : "rickshaw"}${light ? "-small" : ""}`, (model) => {
     model.traverse((part) => {
       if (!(part instanceof THREE.Mesh)) return
       // Its own shadows are in the paint already.
       part.receiveShadow = false
       const paint = part.material as THREE.MeshLambertMaterial
+      // Snow does not stay on a warm car, nor inside it.
+      if (us) paint.defines = { ...paint.defines, SEASON: 1 }
       if (paint.transparent) part.castShadow = false
       else if (paint.map) {
         paint.color.setScalar(0.95)
         paint.emissive.setScalar(0.62)
         paint.emissiveMap = paint.map
-      }
+      } else if (us) part.material = carPaint
     })
     for (const part of [...model.children])
       if (part.name.startsWith("wheel")) {
         wheels.push(part)
         rickshaw.add(part)
       } else cab.add(part)
-    cab.add(createMistDriver(kit, light))
+    if (!us) cab.add(createMistDriver(kit, light))
   })
 
   // A crown of painted flowers, for the truck.
@@ -68,5 +72,5 @@ export function createRickshaw(kit: Kit, fetchModel: FetchModel, light: boolean)
     })
   )
 
-  return { rickshaw, cab, wheels, crownPaint }
+  return { rickshaw, cab, wheels, wheel: us ? WHEEL.car : WHEEL.rickshaw, crownPaint }
 }

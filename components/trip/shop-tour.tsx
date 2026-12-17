@@ -181,7 +181,7 @@ export function ShopTour({ id, name, cards, open, onClose, onStep, onPoint, onPr
                   </div>
                   <div className="flex items-center justify-between gap-3 px-6 pt-4 pb-4 sm:px-7 sm:pb-5">
                     <p className="text-[14.5px] font-semibold tabular-nums text-[#3c4350]">
-                      {i + 1} of {cards.length}
+                      {cards.length > 1 && `${i + 1} of ${cards.length}`}
                     </p>
                     <div className="flex gap-1.5">
                       {i > 0 && (

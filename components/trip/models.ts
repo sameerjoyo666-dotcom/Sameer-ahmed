@@ -3,17 +3,20 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"
 import type { Kit } from "@/components/trip/kit"
 
+/** The ones with their own copy for visitors from the US, in public/trip/us. */
+const AMERICAN = new Set(["saddar", "billboard", "saloon", "hotdog", "u_dawa", "u_gari", "u_ishtihar", "u_kachra", "u_thook", "u_udhar"])
+
 export type FetchModel = (file: string, ready: (model: THREE.Group) => void) => void
 
 /** Loads the models in public/trip, and gives them the same simple paint as everything else here. */
-export function createModels(kit: Kit, light: boolean): FetchModel {
+export function createModels(kit: Kit, light: boolean, us: boolean): FetchModel {
   const { keep } = kit
   const loader = new GLTFLoader(kit.loads).setMeshoptDecoder(MeshoptDecoder)
   let gone = false
   keep({ dispose: () => void (gone = true) })
   return (file, ready) =>
     loader.load(
-      `/trip/${file}.glb`,
+      `/trip/${us && AMERICAN.has(file) ? `us/${file}` : file}.glb`,
       ({ scene }) => {
         const paints = new Map<THREE.Material, THREE.Material>()
         scene.traverse((object) => {

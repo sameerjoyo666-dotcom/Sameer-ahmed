@@ -16,6 +16,7 @@ interface SceneProps {
   paused: boolean
   reducedMotion: boolean
   urduFont: string
+  us: boolean
   designs: Design[]
   weather: Weather
   handleRef: React.RefObject<WorldHandle | null>
@@ -31,7 +32,7 @@ interface SceneProps {
   onLost: () => void
 }
 
-function World({ layout, light, reducedMotion, urduFont, designs, weather, handleRef, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onReady, onShown, onLost, onPace }: SceneProps & { onPace: (dpr: number) => void }) {
+function World({ layout, light, reducedMotion, urduFont, us, designs, weather, handleRef, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onReady, onShown, onLost, onPace }: SceneProps & { onPace: (dpr: number) => void }) {
   const worldRef = React.useRef<ReturnType<typeof createWorld> | null>(null)
   const layoutRef = React.useRef(layout)
   const weatherRef = React.useRef(weather)
@@ -49,7 +50,7 @@ function World({ layout, light, reducedMotion, urduFont, designs, weather, handl
       .catch(() => [])
       .then(() => {
         if (!alive) return
-        const world = createWorld({ scene, lens: camera as THREE.PerspectiveCamera, canvas, light, reducedMotion, urduFont, designs, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown })
+        const world = createWorld({ scene, lens: camera as THREE.PerspectiveCamera, canvas, light, reducedMotion, urduFont, us, designs, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown })
         world.setLayout(layoutRef.current)
         world.setWeather(weatherRef.current)
         worldRef.current = world
@@ -63,7 +64,7 @@ function World({ layout, light, reducedMotion, urduFont, designs, weather, handl
       worldRef.current?.dispose()
       worldRef.current = null
     }
-  }, [scene, gl, camera, light, reducedMotion, urduFont, designs, handleRef, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown, onLost])
+  }, [scene, gl, camera, light, reducedMotion, urduFont, us, designs, handleRef, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown, onLost])
 
   React.useEffect(() => {
     layoutRef.current = layout

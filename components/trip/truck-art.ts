@@ -223,8 +223,8 @@ export function panelArt(base: string, color: string) {
   })
 }
 
-/** The big painted side of the parked truck. */
-export function truckSide(urdu: string) {
+/** The big painted side of the parked truck. Without an Urdu font it is all in English. */
+export function truckSide(urdu: string | null) {
   return sheet(1280, 520, (g, w, h) => {
     g.fillStyle = BRIGHT.red
     g.fillRect(0, 0, w, h)
@@ -260,17 +260,18 @@ export function truckSide(urdu: string) {
     for (const x of [402, 878]) for (const y of [132, 388]) rosette(g, x, y, 36)
     g.textAlign = "center"
     g.textBaseline = "middle"
-    g.direction = "rtl"
-    g.font = `700 92px ${urdu}`
+    const [words, y] = urdu ? (["پھر ملیں گے", 214] as const) : (["SEE YOU AGAIN", 234] as const)
+    g.direction = urdu ? "rtl" : "ltr"
+    g.font = urdu ? `700 92px ${urdu}` : "900 76px system-ui, sans-serif"
     g.lineWidth = 14
     g.strokeStyle = BRIGHT.red
-    g.strokeText("پھر ملیں گے", 640, 214)
+    g.strokeText(words, 640, y, 400)
     g.fillStyle = BRIGHT.yellow
-    g.fillText("پھر ملیں گے", 640, 214)
+    g.fillText(words, 640, y, 400)
     g.direction = "ltr"
     g.font = "800 44px system-ui, sans-serif"
     g.fillStyle = BRIGHT.white
-    g.fillText("KARACHI TO KHUNJERAB", 640, 366, 420)
+    g.fillText("KARACHI TO KHUNJERAB", 640, 366, 400)
     weather(g, w, h, 0.35)
   })
 }
@@ -287,7 +288,7 @@ export interface ShopArt {
   goods: "tins" | "cloth" | "kites" | "sweets" | "posters" | "pots"
 }
 
-export function shopSign(shop: ShopArt, urdu: string) {
+export function shopSign(shop: ShopArt, urdu: string | null) {
   const bases = { tins: BRIGHT.red, cloth: BRIGHT.blue, kites: BRIGHT.pink, sweets: BRIGHT.orange, posters: BRIGHT.ink, pots: BRIGHT.green }
   const base = bases[shop.goods]
   return sheet(768, 192, (g, w, h) => {
@@ -299,12 +300,18 @@ export function shopSign(shop: ShopArt, urdu: string) {
     g.textAlign = "center"
     g.textBaseline = "middle"
     g.fillStyle = BRIGHT.white
-    g.font = "800 46px system-ui, sans-serif"
-    g.fillText(shop.english, w * 0.35, h / 2 + 3, 230)
-    g.direction = "rtl"
-    g.font = `700 60px ${urdu}`
-    g.fillStyle = BRIGHT.yellow
-    g.fillText(shop.urdu, w * 0.67, h / 2 - 4, 220)
+    if (urdu) {
+      g.font = "800 46px system-ui, sans-serif"
+      g.fillText(shop.english, w * 0.35, h / 2 + 3, 230)
+      g.direction = "rtl"
+      g.font = `700 60px ${urdu}`
+      g.fillStyle = BRIGHT.yellow
+      g.fillText(shop.urdu, w * 0.67, h / 2 - 4, 220)
+      g.direction = "ltr"
+    } else {
+      g.font = "800 76px system-ui, sans-serif"
+      g.fillText(shop.english, w / 2, h / 2 + 4, w - 300)
+    }
     weather(g, w, h, 0.3)
   })
 }

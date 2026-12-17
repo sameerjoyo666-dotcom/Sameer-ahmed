@@ -5,7 +5,7 @@ import { createKit, type Part } from "@/components/trip/kit"
 import { createLandmarks } from "@/components/trip/landmarks"
 import { letterGeometry } from "@/components/trip/letters"
 import { createProps } from "@/components/trip/props"
-import { createRickshaw, WHEEL } from "@/components/trip/rickshaw"
+import { createRickshaw } from "@/components/trip/rickshaw"
 import type { Design } from "@/components/trip/design-board"
 import type { FocusSpot, Outlined } from "@/components/trip/focus"
 import { createModels } from "@/components/trip/models"
@@ -103,6 +103,8 @@ interface WorldOptions {
   light: boolean
   reducedMotion: boolean
   urduFont: string
+  /** For visitors from the US: a car, and every sign in English. */
+  us: boolean
   designs: Design[]
   /** The name of the place it passes. */
   onPlace: (name: string, stop: StopId) => void
@@ -244,8 +246,9 @@ interface Landmark {
   tap?: () => void
 }
 
-export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFont, designs, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown }: WorldOptions) {
+export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFont: font, us, designs, onVisit, onPlace, onNear, onDesign, onLook, onRide, onLoad, onShown }: WorldOptions) {
   const kit = createKit(light)
+  const urduFont = us ? null : font
   const { keep, paint, picture, ball } = kit
   const root = new THREE.Group()
   scene.add(root)
@@ -549,7 +552,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     /** The way it faces. */
     turn: number
   }
-  const fetchModel = createModels(kit, light)
+  const fetchModel = createModels(kit, light, us)
   const sites: Site[] = Object.entries(createShops(kit, urduFont, designs, fetchModel, light)).map(([key, shop]) => {
     const id = key as StopId
     const stop = stopOf(id)
@@ -757,7 +760,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     }
     return { box, air, load }
   })
-  const { rickshaw, cab, wheels, crownPaint } = createRickshaw(kit, fetchModel, light)
+  const { rickshaw, cab, wheels, wheel: wheelSize, crownPaint } = createRickshaw(kit, fetchModel, light, us)
   root.add(rickshaw)
   rickshaw.userData.honk = true
   const truck = createTruck(kit, crownPaint, urduFont)
@@ -1750,7 +1753,7 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     cab.rotation.z = reducedMotion ? 0 : lean * facing
     cab.rotation.x = reducedMotion ? 0 : clamp(around! * pace * 0.02, -0.12, 0.12)
     cab.scale.set(1 - squash * 0.25, 1 + squash * 0.4, 1 - squash * 0.25)
-    for (const wheel of wheels) wheel.rotation.z = -rolled / WHEEL
+    for (const wheel of wheels) wheel.rotation.z = -rolled / wheelSize
     // The headlight's glow.
     dummy.position.set(x + way.x * facing * 1.5, 0.9, z + way.y * facing * 1.5 + 0.2)
     dummy.rotation.set(-PITCH, 0, 0)

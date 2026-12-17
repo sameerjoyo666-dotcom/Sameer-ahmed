@@ -5,7 +5,7 @@ import { BRIGHT, shopSign, type ShopArt } from "@/components/trip/truck-art"
 const SIGN: ShopArt = { width: 4, height: 4.3, fresh: true, wall: "", trim: "", urdu: "", english: "", goods: "tins" }
 
 /** Wall, trim, shutters, floors, width. */
-export function createLandmarks(kit: Kit, urduFont: string) {
+export function createLandmarks(kit: Kit, urduFont: string | null) {
   const { keep, paint, art, add, cube, tube, cone, join, model } = kit
   const ring = keep(new THREE.TorusGeometry(1, 0.16, 8, 20))
 

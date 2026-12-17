@@ -63,10 +63,12 @@ interface RoadTripProps {
   photos: GalleryPhoto[]
   /** CSS font family with Urdu letters, for the painted signs. */
   urduFont: string
+  /** For visitors from the US: a car, and every sign in English. */
+  us?: boolean
 }
 
 /** The whole portfolio as one drive down the page, from Karachi to the mountains. */
-export function RoadTrip({ photos, urduFont }: RoadTripProps) {
+export function RoadTrip({ photos, urduFont, us = false }: RoadTripProps) {
   const reducedMotion = useReducedMotion()
   const light = useHandheld()
   const weather = useWeather()
@@ -389,6 +391,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
               paused={sea}
               reducedMotion={reducedMotion}
               urduFont={urduFont}
+              us={us}
               designs={designs}
               weather={weather}
               handleRef={worldRef}
@@ -423,7 +426,7 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
           <div className="px-5 pt-4 pb-5 sm:px-8 sm:pt-7 sm:pb-9">
             <h1 className="headline-serif text-[clamp(38px,11vw,50px)] md:text-[clamp(46px,5.2vw,70px)]">Hello! I&apos;m Sameer Ahmed.</h1>
             <p className="mt-3 max-w-[36ch] text-[15.5px] leading-relaxed text-[#3c4350] md:mt-5 md:text-[17.5px]">
-              I design apps, websites and brands in Karachi. Scroll to ride along, or take the wheel yourself.{can3D && ` ${light ? "Tap" : "Click"} any building or object to explore it up close. Explore the rickshaw too: step inside, turn on the radio and listen to music.`}
+              I design apps, websites and brands in Karachi. Scroll to ride along, or take the wheel yourself.{can3D && ` ${light ? "Tap" : "Click"} any building or object to explore it up close. Explore the ${us ? "car" : "rickshaw"} too: step inside, turn on the radio and listen to music.`}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-7">
               <CodeCta href={DETAILED_PORTFOLIO} label="Visit detailed portfolio" />
@@ -569,11 +572,11 @@ export function RoadTrip({ photos, urduFont }: RoadTripProps) {
 
       {can3D && <HeadingNote points={CHECKPOINTS} to={heading} />}
 
-      {radio && <RickshawRadio low={looking || sea} side={opened ? FREE[opened] : "right"} onPlaying={onPlaying} onClose={() => setRadio(false)} />}
+      {radio && <RickshawRadio name={us ? "Car radio" : "Rickshaw radio"} low={looking || sea} side={opened ? FREE[opened] : "right"} onPlaying={onPlaying} onClose={() => setRadio(false)} />}
 
       {sea && <SeaView weather={weather} light={light} reducedMotion={reducedMotion} onClose={leaveSea} />}
 
-      {looking && <LookAround light={light} riding={riding} onOrbit={onOrbit} onClose={lookAway} />}
+      {looking && <LookAround light={light} riding={riding && (us ? "car" : "rickshaw")} onOrbit={onOrbit} onClose={lookAway} />}
 
       <DesignViewer photos={photos} open={design} setOpen={setDesign} />
     </div>

@@ -51,6 +51,7 @@ const loadSpotify = () =>
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`
 
 interface RickshawRadioProps {
+  name: string
   /** The side of the screen with nothing on it. */
   side: "left" | "right"
   /** On a phone: at the bottom, out of the way of the way out. */
@@ -60,7 +61,7 @@ interface RickshawRadioProps {
 }
 
 /** The radio of the rickshaw: it plays as soon as it opens, one song after the other. */
-export function RickshawRadio({ side, low, onPlaying, onClose }: RickshawRadioProps) {
+export function RickshawRadio({ name, side, low, onPlaying, onClose }: RickshawRadioProps) {
   const holderRef = React.useRef<HTMLDivElement | null>(null)
   const playerRef = React.useRef<Player | null>(null)
   const songRef = React.useRef(0)
@@ -126,7 +127,7 @@ export function RickshawRadio({ side, low, onPlaying, onClose }: RickshawRadioPr
 
   return (
     <section
-      aria-label="Rickshaw radio"
+      aria-label={name}
       className={cn(
         "trip-radio fixed inset-x-3 z-40 rounded-[18px] bg-[#121212] p-2 text-white shadow-[0_24px_50px_-16px_rgb(0_0_0/0.7)] md:inset-x-auto md:top-auto md:bottom-[84px] md:w-[380px]",
         low ? "bottom-[84px]" : "top-[68px]",
@@ -140,7 +141,7 @@ export function RickshawRadio({ side, low, onPlaying, onClose }: RickshawRadioPr
         }
       `}</style>
       <div className="flex items-center pl-2">
-        <p className="min-w-0 flex-1 truncate text-[14px] font-semibold">{small ? SONGS[song].name : "Rickshaw Radio"}</p>
+        <p className="min-w-0 flex-1 truncate text-[14px] font-semibold">{small ? SONGS[song].name : name}</p>
         {small && pause}
         <button type="button" aria-label={small ? "Open the radio" : "Minimise the radio"} aria-expanded={!small} onClick={() => setSmall(!small)} className={ROUND}>
           <svg viewBox="0 0 16 16" aria-hidden="true" className={cn("size-4", small && "rotate-180")} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

@@ -49,7 +49,7 @@ const PLANS: Record<"bazaar" | "dhaba" | "store" | "valley" | "mountains" | "con
   contact: { english: "Contact", urdu: "رابطہ", middle: 3.3, side: -1, steam: [[-0.2, 6.9, -0.4]] },
 }
 
-export function createShops(kit: Kit, urduFont: string, designs: Design[], fetchModel: FetchModel, light: boolean) {
+export function createShops(kit: Kit, urduFont: string | null, designs: Design[], fetchModel: FetchModel, light: boolean) {
   const { keep, cube, ball, paint, add, picture } = kit
   const LAMPS = 34
   const lampPaint = keep(new THREE.MeshBasicMaterial({ color: "#ffffff" }))
@@ -70,7 +70,8 @@ export function createShops(kit: Kit, urduFont: string, designs: Design[], fetch
             g.textBaseline = "middle"
             g.fillStyle = CREAM
             g.font = "700 96px system-ui, sans-serif"
-            g.fillText(english, w / 2, 98, w - 60)
+            g.fillText(english, w / 2, urduFont ? 98 : h / 2 + 6, w - 60)
+            if (!urduFont) return
             g.fillStyle = "#cdb892"
             g.direction = "rtl"
             g.font = `700 60px ${urduFont}`

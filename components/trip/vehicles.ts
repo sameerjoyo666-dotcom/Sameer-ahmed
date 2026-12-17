@@ -3,7 +3,7 @@ import type { Kit } from "@/components/trip/kit"
 import { BRIGHT, panelArt, truckSide } from "@/components/trip/truck-art"
 
 /** The big painted truck, parked. Its painted side faces +z. */
-export function createTruck({ keep, paint, art, add, cube, tube }: Kit, crownPaint: THREE.Material, urduFont: string) {
+export function createTruck({ keep, paint, art, add, cube, tube }: Kit, crownPaint: THREE.Material, urduFont: string | null) {
   const tint = new THREE.Color()
   const dummy = new THREE.Object3D()
   const tyre = paint("#2b2628")

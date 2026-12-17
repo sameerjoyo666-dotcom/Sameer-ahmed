@@ -4,8 +4,8 @@ import * as React from "react"
 
 interface LookAroundProps {
   light: boolean
-  /** It is the rickshaw that is looked into: scrolling down leaves at once. */
-  riding: boolean
+  /** The rickshaw or the car, when that is looked into: scrolling down leaves at once. */
+  riding: false | "car" | "rickshaw"
   /** Turns the view by these angles in radians, and brings it nearer: below 1 is closer. Gives back how near it is now, 1 being the whole building. */
   onOrbit: (round: number, up: number, zoom: number) => number
   onClose: () => void
@@ -84,7 +84,7 @@ export function LookAround({ light, riding, onOrbit, onClose }: LookAroundProps)
   }
 
   return (
-    <section aria-label={riding ? "Look around the rickshaw" : "Look around the building"} className="fixed inset-0 z-30">
+    <section aria-label={`Look around the ${riding || "building"}`} className="fixed inset-0 z-30">
       <div
         ref={paneRef}
         onPointerDown={(event) => {
