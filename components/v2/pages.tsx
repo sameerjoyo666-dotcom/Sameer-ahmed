@@ -97,9 +97,32 @@ export function HomePage({ still }: { still: boolean }) {
 }
 
 /** The cover of a project: a photo fills it, a poster or a logo stays whole. */
-export function Cover({ shown, sizes, first }: { shown: Shown; sizes: string; first?: boolean }) {
+export function Cover({ shown, sizes, first, compact }: { shown: Shown; sizes: string; first?: boolean; compact?: boolean }) {
   const photo = shown.photos[0]
-  return <Image src={largeSrc(photo.id)} alt="" fill sizes={sizes} priority={first} className={photo.width > photo.height ? "object-cover" : "object-contain"} />
+  return (
+    <>
+      <Image src={largeSrc(photo.id)} alt="" fill sizes={sizes} priority={first} className={photo.width > photo.height ? "object-cover" : "object-contain"} />
+      {shown.locked && <Locked compact={compact} />}
+    </>
+  )
+}
+
+/** On the cover of a project that is shown on request. */
+function Locked({ compact }: { compact?: boolean }) {
+  return compact ? (
+    <span className="absolute inset-0 grid place-items-center">
+      <span className="grid size-7 place-items-center rounded-full bg-white/90 text-[#0b1a4d] shadow-sm">
+        <Icon name="lock" size={15} />
+      </span>
+    </span>
+  ) : (
+    <span className="absolute inset-0 grid place-items-center">
+      <span className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-[14px] font-semibold text-[#0b1a4d] shadow-sm">
+        <Icon name="lock" size={16} />
+        {SAYS.request}
+      </span>
+    </span>
+  )
 }
 
 /** The first projects are shown large, the rest in a list under them. */
@@ -146,11 +169,11 @@ export function ProjectsPage({ projects, onOpen, hello }: { projects: Shown[]; o
               className="group grid w-full grid-cols-[84px_1fr_20px] items-center gap-x-4 px-3 py-2.5 text-left transition-colors hover:bg-(--soft) lg:grid-cols-[84px_1fr_270px_20px] lg:gap-x-5 lg:py-1.5"
             >
               <span style={{ backgroundColor: shown.paper }} className="relative block aspect-[8/5] overflow-hidden rounded-md border border-(--line) max-lg:row-span-2">
-                <Cover shown={shown} sizes="(min-width: 1024px) 480px, 140px" />
+                <Cover shown={shown} sizes="(min-width: 1024px) 480px, 140px" compact />
               </span>
               <span className={"text-[17px] leading-snug font-semibold max-lg:self-end" + BLUE}>{shown.name}</span>
               <span className="text-[14px] text-(--mute) max-lg:col-start-2 max-lg:self-start">{kind(shown)}</span>
-              <Icon name="out" size={20} className="text-(--mute) transition-colors group-hover:text-(--blue) max-lg:col-start-3 max-lg:row-span-2 max-lg:row-start-1" />
+              <Icon name={shown.locked ? "lock" : "out"} size={20} className="text-(--mute) transition-colors group-hover:text-(--blue) max-lg:col-start-3 max-lg:row-span-2 max-lg:row-start-1" />
             </button>
           </li>
         ))}

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Image from "next/image"
-import { SAYS, type Project } from "@/components/v2/content"
+import { SAYS, requestHref, type Project } from "@/components/v2/content"
 import { Icon } from "@/components/v2/icons"
 import { largeSrc, smallSrc, type GalleryPhoto } from "@/lib/gallery-types"
 
@@ -15,6 +15,9 @@ interface ProjectSheetProps {
   onOpen: (at: number) => void
   onClose: () => void
 }
+
+/** Blurs what a project shown on request says about itself. */
+const HIDE = ({ locked }: { locked?: boolean }) => (locked ? " blur-[5px] select-none" : "")
 
 /** The preview of a project, over the file. */
 export function ProjectSheet({ projects, open, onOpen, onClose }: ProjectSheetProps) {
@@ -64,7 +67,19 @@ export function ProjectSheet({ projects, open, onOpen, onClose }: ProjectSheetPr
         <div ref={scrollRef} className="v2-scroll min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[56%_1fr] lg:overflow-hidden">
           <div style={{ backgroundColor: shown.paper }} className="flex flex-col max-lg:h-[52dvh] lg:min-h-0">
             <div className="relative m-4 min-h-0 flex-1 lg:m-6">
-              <Image key={photo.id} src={largeSrc(photo.id)} alt={`${shown.name}, picture ${at + 1} of ${shown.photos.length}`} fill sizes="(min-width: 1024px) 620px, 94vw" className="v2-claim object-contain" />
+              <Image key={photo.id} src={largeSrc(photo.id)} alt={shown.locked ? "" : `${shown.name}, picture ${at + 1} of ${shown.photos.length}`} fill sizes="(min-width: 1024px) 620px, 94vw" className="v2-claim object-contain" />
+              {shown.locked && (
+                <div className="absolute inset-0 grid place-items-center p-4">
+                  <div className="flex max-w-xs flex-col items-center rounded-xl bg-white/90 px-6 py-5 text-center text-[#0b1a4d] shadow-[0_12px_30px_-14px_rgb(0_0_0/0.45)]">
+                    <Icon name="lock" size={22} />
+                    <p className="mt-2 text-[17px] font-semibold">{SAYS.private}</p>
+                    <p className="mt-1 text-[14px] text-[#0b1a4d]/70">{SAYS.privateWhy}</p>
+                    <a href={requestHref(shown.name)} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0038ff] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#002bc4]">
+                      {SAYS.request}
+                    </a>
+                  </div>
+                </div>
+              )}
             </div>
             {shown.photos.length > 1 && (
               <div className="v2-scroll flex shrink-0 gap-2 overflow-x-auto p-3 pt-1 lg:justify-center">
@@ -89,18 +104,25 @@ export function ProjectSheet({ projects, open, onOpen, onClose }: ProjectSheetPr
               {shown.kind}
               {shown.year && ` · ${shown.year}`}
             </p>
-            <p className="mt-5 text-[16px] leading-relaxed text-(--mute)">
+            {shown.locked && <p className="sr-only">{SAYS.private}. {SAYS.privateWhy}</p>}
+            <p aria-hidden={shown.locked || undefined} className={"mt-5 text-[16px] leading-relaxed text-(--mute)" + HIDE(shown)}>
               {shown.about}
             </p>
             <dl className="mt-6 grid grid-cols-[110px_1fr] gap-y-2.5 text-[14px]">
               {facts.map(([label, value]) => (
                 <React.Fragment key={label}>
                   <dt className="text-(--mute)">{label}</dt>
-                  <dd className="font-medium">{value}</dd>
+                  <dd aria-hidden={shown.locked || undefined} className={"font-medium" + HIDE(shown)}>{value}</dd>
                 </React.Fragment>
               ))}
             </dl>
-            {shown.link && (
+            {shown.locked && (
+              <a href={requestHref(shown.name)} className="mt-7 inline-flex min-h-12 items-center gap-2 self-start rounded-lg bg-[#0038ff] px-5 text-[16px] font-semibold text-white transition-colors hover:bg-[#002bc4]">
+                <Icon name="lock" size={16} />
+                {SAYS.request}
+              </a>
+            )}
+            {shown.link && !shown.locked && (
               <a href={shown.link} target="_blank" rel="noreferrer" className="mt-7 inline-flex min-h-12 items-center gap-2 self-start rounded-lg bg-[#0038ff] px-5 text-[16px] font-semibold text-white transition-colors hover:bg-[#002bc4]">
                 {SAYS.visit}
                 <Icon name="out" size={16} />

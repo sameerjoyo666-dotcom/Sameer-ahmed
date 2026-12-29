@@ -36,6 +36,12 @@ const PATHS = {
       <circle cx="9.5" cy="16" r="2.4" />
     </>
   ),
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </>
+  ),
   check: <path d="m5.5 12.5 4 4 9-9.5" />,
   frame: <path d="M8 4v16M16 4v16M4 8h16M4 16h16" />,
   stack: <path d="M6 7h12M6 12h12M6 17h12" />,

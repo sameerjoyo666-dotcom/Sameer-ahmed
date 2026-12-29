@@ -53,7 +53,14 @@ export const SAYS = {
   reviews: "Reviews",
   now: "now",
   next: "Next project",
+  request: "Request access",
+  private: "Shown on request",
+  privateWhy: "Ask, and I’ll send you the file.",
 }
+
+/** A ready email asking for a locked project. */
+export const requestHref = (name: string) =>
+  `mailto:${EMAIL}?subject=${encodeURIComponent(`Access to the ${name} project`)}&body=${encodeURIComponent(`Hi Sameer,\n\nI’d like to see the ${name} project in your portfolio.\n\n`)}`
 
 export interface Project {
   id: string
@@ -70,6 +77,8 @@ export interface Project {
   link?: string
   /** Behind the pictures. */
   paper: string
+  /** Shown blurred, with a Request access button in place of the link. Its pictures are already blurred copies. */
+  locked?: boolean
 }
 
 /** Only UI/UX work; the graphic work has a portfolio of its own. */
@@ -114,12 +123,14 @@ export const PROJECTS: Project[] = [
       "An app for people who run mobile phone stores. They see sales by store and by employee, find payments the carrier still owes them, follow the team feed and chat, and raise a ticket when something goes wrong.",
     facts: [["Role", "UI/UX design"], ["Made for", "iOS, Android"], ["Tools", "Figma"]],
     photos: [],
+    // Blurred copies of mobile-app-cover and mobile-app-screens. The Figma file is sent on request:
+    // https://www.figma.com/design/cjbQrSQVL16tgPgtoGvjDh/Mobile-App?node-id=4414-6121
     screens: [
-      { id: "mobile-app-cover", width: 2000, height: 1000 },
-      { id: "mobile-app-screens", width: 1106, height: 750 },
+      { id: "mobile-app-cover-locked", width: 2000, height: 1000 },
+      { id: "mobile-app-screens-locked", width: 1106, height: 750 },
     ],
-    link: "https://www.figma.com/design/cjbQrSQVL16tgPgtoGvjDh/Mobile-App?node-id=4414-6121",
     paper: "#dfe3f5",
+    locked: true,
   },
   {
     id: "portfolio-game",
