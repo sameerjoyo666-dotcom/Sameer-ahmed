@@ -123,8 +123,7 @@ export const PROJECTS: Project[] = [
       "An app for people who run mobile phone stores. They see sales by store and by employee, find payments the carrier still owes them, follow the team feed and chat, and raise a ticket when something goes wrong.",
     facts: [["Role", "UI/UX design"], ["Made for", "iOS, Android"], ["Tools", "Figma"]],
     photos: [],
-    // Blurred copies of mobile-app-cover and mobile-app-screens. The Figma file is sent on request:
-    // https://www.figma.com/design/cjbQrSQVL16tgPgtoGvjDh/Mobile-App?node-id=4414-6121
+    // Blurred copies of mobile-app-cover and mobile-app-screens. The Figma file is sent on request.
     screens: [
       { id: "mobile-app-cover-locked", width: 2000, height: 1000 },
       { id: "mobile-app-screens-locked", width: 1106, height: 750 },
