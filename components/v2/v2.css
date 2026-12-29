@@ -37,11 +37,6 @@
   outline: 2px solid var(--pick);
   outline-offset: 2px;
 }
-.v2 [lang="ur"] {
-  font-family: var(--font-urdu), serif;
-  line-height: 2.1;
-  letter-spacing: 0;
-}
 .v2-dots {
   background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
   background-size: 24px 24px;

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Image from "next/image"
-import { SAYS, type Lang, type Project } from "@/components/v2/content"
+import { SAYS, type Project } from "@/components/v2/content"
 import { Icon } from "@/components/v2/icons"
 import { largeSrc, smallSrc, type GalleryPhoto } from "@/lib/gallery-types"
 
@@ -12,13 +12,12 @@ export type Shown = Omit<Project, "photos"> & { photos: GalleryPhoto[] }
 interface ProjectSheetProps {
   projects: Shown[]
   open: number
-  lang: Lang
   onOpen: (at: number) => void
   onClose: () => void
 }
 
 /** The preview of a project, over the file. */
-export function ProjectSheet({ projects, open, lang, onOpen, onClose }: ProjectSheetProps) {
+export function ProjectSheet({ projects, open, onOpen, onClose }: ProjectSheetProps) {
   const sheetRef = React.useRef<HTMLDialogElement | null>(null)
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
   const [at, setAt] = React.useState(0)
@@ -32,15 +31,6 @@ export function ProjectSheet({ projects, open, lang, onOpen, onClose }: ProjectS
   const shown = projects[open]
   const next = projects[(open + 1) % projects.length]
   const photo = shown.photos[Math.min(at, shown.photos.length - 1)]
-  const ur = lang === "ur"
-  const say = (words: { en: string; ur: string }) =>
-    ur ? (
-      <span lang="ur" dir="rtl">
-        {words.ur}
-      </span>
-    ) : (
-      words.en
-    )
   const small = "grid size-11 place-items-center rounded-md transition-colors hover:bg-(--soft) lg:size-9"
   const facts: [string, string][] = shown.year ? [...shown.facts, ["Year", shown.year]] : shown.facts
   return (
@@ -96,11 +86,11 @@ export function ProjectSheet({ projects, open, lang, onOpen, onClose }: ProjectS
           <div className="v2-scroll flex flex-col p-6 lg:min-h-0 lg:overflow-y-auto lg:p-9">
             <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] lg:text-[32px]">{shown.name}</h2>
             <p className="mt-1.5 text-[16px] text-(--mute)">
-              {say(shown.kind)}
+              {shown.kind}
               {shown.year && ` · ${shown.year}`}
             </p>
-            <p dir={ur ? "rtl" : undefined} className="mt-5 text-[16px] leading-relaxed text-(--mute)">
-              {say(shown.about)}
+            <p className="mt-5 text-[16px] leading-relaxed text-(--mute)">
+              {shown.about}
             </p>
             <dl className="mt-6 grid grid-cols-[110px_1fr] gap-y-2.5 text-[14px]">
               {facts.map(([label, value]) => (
@@ -112,7 +102,7 @@ export function ProjectSheet({ projects, open, lang, onOpen, onClose }: ProjectS
             </dl>
             {shown.link && (
               <a href={shown.link} target="_blank" rel="noreferrer" className="mt-7 inline-flex min-h-12 items-center gap-2 self-start rounded-lg bg-[#0038ff] px-5 text-[16px] font-semibold text-white transition-colors hover:bg-[#002bc4]">
-                {say(SAYS.visit)}
+                {SAYS.visit}
                 <Icon name="out" size={16} />
               </a>
             )}
@@ -121,7 +111,7 @@ export function ProjectSheet({ projects, open, lang, onOpen, onClose }: ProjectS
                 <Image src={smallSrc(next.photos[0].id)} alt="" fill sizes="64px" className="object-cover" />
               </span>
               <span className="flex-1">
-                <span className="block text-[13px] text-(--mute)">{say(SAYS.next)}</span>
+                <span className="block text-[13px] text-(--mute)">{SAYS.next}</span>
                 <span className="block text-[16px] font-semibold">{next.name}</span>
               </span>
               <Icon name="right" className="transition-transform group-hover:translate-x-1" />

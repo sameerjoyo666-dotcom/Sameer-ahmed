@@ -3,7 +3,7 @@
 import * as React from "react"
 import "./v2.css"
 import { LINKEDIN } from "@/components/trip/content"
-import { CV, EMAIL, GRAPHIC_PORTFOLIO, PAGES, PROJECTS, SAYS, TEAM, UIUX_PORTFOLIO, WHATSAPP, type Lang, type PageId } from "@/components/v2/content"
+import { CV, EMAIL, GRAPHIC_PORTFOLIO, PAGES, PROJECTS, SAYS, TEAM, UIUX_PORTFOLIO, WHATSAPP, type PageId } from "@/components/v2/content"
 import { Icon } from "@/components/v2/icons"
 import { Menu, type Choice } from "@/components/v2/menu"
 import { AboutPage, HomePage, ProjectsPage, Scraps, type Kind } from "@/components/v2/pages"
@@ -72,12 +72,10 @@ export function FigmaFile({ photos }: { photos: GalleryPhoto[] }) {
   const wide = useMedia(WIDE)
   const reducedMotion = useReducedMotion()
   const [theme, setTheme] = useStored("theme", "light")
-  const [stored, setLang] = useStored("lang", "en")
   const [saved, setSaved] = useStored("notes", "[]")
-  const lang: Lang = stored === "ur" ? "ur" : "en"
   const dark = theme === "dark"
   /** A picture only counts where it was seen. */
-  const view = `${page} ${lang} ${theme}`
+  const view = `${page} ${theme}`
 
   const stageRef = React.useRef<HTMLDivElement | null>(null)
   const worldRef = React.useRef<HTMLDivElement | null>(null)
@@ -260,7 +258,7 @@ export function FigmaFile({ photos }: { photos: GalleryPhoto[] }) {
       )
     })
     return () => cancelAnimationFrame(frame)
-  }, [page, lang, projects])
+  }, [page, projects])
 
   // --- Hands --------------------------------------------------------------------------------------------
   const pick = React.useCallback((el: HTMLElement | null) => setPicked(el && worldRef.current ? measure(worldRef.current, el, view) : null), [view])
@@ -387,35 +385,28 @@ export function FigmaFile({ photos }: { photos: GalleryPhoto[] }) {
     { label: "UI/UX portfolio", href: UIUX_PORTFOLIO, apart: true },
     { label: "Graphic portfolio", href: GRAPHIC_PORTFOLIO },
     { label: "Download CV", href: CV, download: true },
-    { label: "Open version 1, the drive", href: "/" },
+    { label: "Open version 1, the drive", href: "/v1" },
   ]
-  const langs = (["en", "ur"] as const).map((one) => (
-    <button key={one} type="button" lang="en" aria-label={one === "en" ? "English" : "Urdu"} aria-pressed={lang === one} onClick={() => setLang(one)} className={`min-h-9 min-w-9 rounded-lg px-2 text-[13px] font-semibold transition-colors ${lang === one ? "bg-(--panel) shadow-sm" : "text-(--mute) hover:text-(--ink)"}`}>
-      {one.toUpperCase()}
-    </button>
-  ))
   const themeButton = (
-    <button type="button" aria-label="Dark mode" aria-pressed={dark} title="Dark mode (D)" onClick={() => setTheme(dark ? "light" : "dark")} className="grid size-10 place-items-center rounded-lg transition-colors hover:bg-(--soft)">
-      <Icon name="dark" />
+    <button type="button" aria-label="Dark mode" aria-pressed={dark} title="Dark mode (D)" onClick={() => setTheme(dark ? "light" : "dark")} className="grid size-10 place-items-center rounded-lg transition-colors hover:bg-(--soft) max-lg:size-12 max-lg:rounded-xl max-lg:bg-(--soft)">
+      <Icon name="dark" size={20} />
     </button>
   )
-  const [settings, setSettings] = React.useState(false)
   const key = "rounded border border-(--line) bg-(--panel) px-1.5 py-0.5 font-medium text-(--ink)"
   const pages: Record<PageId, React.ReactNode> = {
-    home: <HomePage lang={lang} still={reducedMotion} />,
+    home: <HomePage still={reducedMotion} />,
     projects: (
       <ProjectsPage
-        lang={lang}
         projects={projects}
         onOpen={setOpen}
         hello={
           <Menu label="Say hi" choices={hiChoices} place="top-full right-0 mt-2 max-lg:right-auto max-lg:left-0" className="border-b border-dashed border-(--mute) font-semibold text-(--ink)">
-            <span lang={lang === "ur" ? "ur" : undefined}>{SAYS.hi[lang]}</span>
+            {SAYS.hi}
           </Menu>
         }
       />
     ),
-    about: <AboutPage lang={lang} projects={projects} onOpen={setOpen} />,
+    about: <AboutPage projects={projects} onOpen={setOpen} />,
   }
 
   return (
@@ -497,12 +488,10 @@ export function FigmaFile({ photos }: { photos: GalleryPhoto[] }) {
       {/* The bar: on a phone it has the pages as pictures. */}
       <nav aria-label="Pages and tools" className={`v2-bar fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-2xl border border-(--line) bg-(--panel) p-1.5 shadow-[0_8px_28px_-10px_rgb(0_0_0/0.3)] ${arrived ? "" : "translate-y-28"}`}>
         <div className="flex rounded-xl bg-(--soft) p-1">
-          {PAGES.map(({ id, name, word }) => (
+          {PAGES.map(({ id, name }) => (
             <a key={id} href={`#${id}`} aria-label={name} aria-current={page === id ? "page" : undefined} className={`grid min-h-10 min-w-12 place-items-center rounded-lg px-3 text-[13.5px] font-medium transition-colors lg:min-h-9 ${page === id ? "bg-(--panel) shadow-sm" : "text-(--mute) hover:text-(--ink)"}`}>
               <Icon name={id} size={20} className="lg:hidden" />
-              <span className="max-lg:hidden" lang={lang === "ur" ? "ur" : undefined}>
-                {word[lang]}
-              </span>
+              <span className="max-lg:hidden">{name}</span>
             </a>
           ))}
         </div>
@@ -535,28 +524,19 @@ export function FigmaFile({ photos }: { photos: GalleryPhoto[] }) {
           </span>
           <span className="mx-1 h-6 w-px bg-(--line)" />
           {themeButton}
-          <div className="flex rounded-xl bg-(--soft) p-0.5">{langs}</div>
         </div>
         <div className="flex items-center gap-1.5 lg:hidden">
           <Menu label="Say hi" choices={hiChoices} place="bottom-full left-1/2 mb-4 -translate-x-1/2" className="min-h-12 rounded-xl bg-(--ink) px-4 text-[15px] font-semibold whitespace-nowrap text-(--panel)">
             Say hi!
           </Menu>
-          <button type="button" aria-label="Theme and language" aria-expanded={settings} onClick={() => setSettings(!settings)} className={`grid size-12 place-items-center rounded-xl ${settings ? "bg-[#0a7ad1] text-white" : "bg-(--soft)"}`}>
-            <Icon name="settings" size={20} />
-          </button>
-          {settings && (
-            <div className="v2-pop absolute right-0 bottom-full mb-3 flex items-center gap-1.5 rounded-2xl border border-(--line) bg-(--panel) p-1.5 shadow-[0_8px_28px_-10px_rgb(0_0_0/0.3)]">
-              {themeButton}
-              <div className="flex rounded-xl bg-(--soft) p-0.5">{langs}</div>
-            </div>
-          )}
+          {themeButton}
         </div>
       </nav>
 
       {tool === "comment" && !draft && wide && <Hint>Click anywhere to leave a comment</Hint>}
       {toast && <Hint>{toast}</Hint>}
       {chat && <CursorChat start={chat} onClose={() => setChat(null)} />}
-      {open !== null && <ProjectSheet projects={projects} open={open} lang={lang} onOpen={setOpen} onClose={() => setOpen(null)} />}
+      {open !== null && <ProjectSheet projects={projects} open={open} onOpen={setOpen} onClose={() => setOpen(null)} />}
     </div>
   )
 }

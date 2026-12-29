@@ -3,7 +3,7 @@
 import * as React from "react"
 import Image from "next/image"
 import { CERTIFICATES, CLIENT_QUOTES, LINKEDIN, TEAM_QUOTES } from "@/components/trip/content"
-import { CLAIMS, CV, GRAPHIC_PORTFOLIO, LEARNED, NAMES, SAYS, TOOLS, UIUX_PORTFOLIO, WORKED, type Lang, type Words } from "@/components/v2/content"
+import { CLAIMS, CV, GRAPHIC_PORTFOLIO, LEARNED, NAMES, SAYS, TOOLS, UIUX_PORTFOLIO, WORKED } from "@/components/v2/content"
 import { Icon } from "@/components/v2/icons"
 import { Menu } from "@/components/v2/menu"
 import type { Shown } from "@/components/v2/project-sheet"
@@ -17,19 +17,8 @@ const DARK = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg 
 const LIGHT = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-(--line) px-5 text-[16px] font-semibold transition-colors hover:bg-(--soft)"
 const SMALL = "text-[13px] font-medium tracking-[0.1em] text-(--mute) uppercase"
 
-/** Text in the language that was picked. */
-function Say({ words, lang }: { words: Words; lang: Lang }) {
-  return lang === "ur" ? (
-    <span lang="ur" dir="rtl">
-      {words.ur}
-    </span>
-  ) : (
-    words.en
-  )
-}
-
 /** One for the screens, one for the rest. */
-const Portfolios = ({ lang }: { lang: Lang }) =>
+const Portfolios = () =>
   [
     { name: "Button / UI/UX", href: UIUX_PORTFOLIO, words: SAYS.uiux },
     { name: "Button / Graphic", href: GRAPHIC_PORTFOLIO, words: SAYS.graphic },
@@ -37,19 +26,19 @@ const Portfolios = ({ lang }: { lang: Lang }) =>
     const away = href.startsWith("http")
     return (
       <a key={name} {...layer(name, "instance")} href={href} target={away ? "_blank" : undefined} rel="noreferrer" className={LIGHT}>
-        <Say words={words} lang={lang} />
+        {words}
         {away && <Icon name="out" size={16} />}
       </a>
     )
   })
 
 const Footer = () => (
-  <p {...layer("Footer", "text")} className="mt-12 border-t border-(--line) pt-6 text-[13px] text-(--mute) in-[[dir=rtl]]:text-right lg:mt-auto lg:border-0 lg:pt-10" dir="ltr">
+  <p {...layer("Footer", "text")} className="mt-12 border-t border-(--line) pt-6 text-[13px] text-(--mute) lg:mt-auto lg:border-0 lg:pt-10">
     © 2026 Sameer Ahmed · Layout inspired by Mattia Gatti
   </p>
 )
 
-export function HomePage({ lang, still }: { lang: Lang; still: boolean }) {
+export function HomePage({ still }: { still: boolean }) {
   const [name, setName] = React.useState(NAMES[0])
   const [claim, setClaim] = React.useState(0)
   React.useEffect(() => {
@@ -58,12 +47,12 @@ export function HomePage({ lang, still }: { lang: Lang; still: boolean }) {
     return () => window.clearInterval(timer)
   }, [still])
   return (
-    <div {...layer("Hero", "stack")} dir={lang === "ur" ? "rtl" : undefined} className="flex flex-1 flex-col items-stretch lg:mx-auto lg:w-[600px] lg:justify-center">
+    <div {...layer("Hero", "stack")} className="flex flex-1 flex-col items-stretch lg:mx-auto lg:w-[600px] lg:justify-center">
       <div {...layer("Photo", "image")} className="relative size-24 overflow-hidden rounded-full bg-[#dfe6ff]">
         <Image src="/images/sameer-portrait.png" alt="Sameer Ahmed" fill priority sizes="96px" className="origin-[50%_8%] scale-[1.35] object-cover object-top" />
       </div>
       <h1 {...layer("Hello", "text")} className="mt-6 text-[clamp(32px,9vw,42px)] leading-tight font-medium tracking-[-0.035em]">
-        <Say words={SAYS.hey} lang={lang} />{" "}
+        {SAYS.hey}{" "}
         <Menu
           label={`Name: ${name}`}
           choices={[...NAMES.map((one) => ({ label: one, picked: one === name, onPick: () => setName(one) })), { label: "Colleague", picked: name === "your next colleague", onPick: () => setName("your next colleague"), apart: true }]}
@@ -75,31 +64,31 @@ export function HomePage({ lang, still }: { lang: Lang; still: boolean }) {
         .
       </h1>
       <p {...layer("Currently at", "stack")} className="mt-4 flex items-center gap-3 text-[15px] text-(--mute)">
-        <Say words={SAYS.currently} lang={lang} />
-        <span {...layer("Chip / Backtech", "component")} dir="ltr" className="inline-flex items-center gap-2 rounded-lg border border-(--line) px-3 py-1.5 font-medium text-(--ink)">
+        {SAYS.currently}
+        <span {...layer("Chip / Backtech", "component")} className="inline-flex items-center gap-2 rounded-lg border border-(--line) px-3 py-1.5 font-medium text-(--ink)">
           <span className="size-2.5 rounded-[3px] bg-[#0038ff]" />
           Backtech
         </span>
       </p>
       <p {...layer("Claim", "text")} className="mt-8 min-h-[2lh] text-[22px] leading-snug font-medium tracking-[-0.015em] lg:min-h-0">
-        <span key={`${claim}${lang}`} className="v2-claim block">
-          <Say words={CLAIMS[claim]} lang={lang} />
+        <span key={claim} className="v2-claim block">
+          {CLAIMS[claim]}
         </span>
       </p>
       <p {...layer("Bio", "text")} className="mt-4 text-[17px] leading-relaxed text-(--mute)">
-        <Say words={SAYS.bio} lang={lang} />
+        {SAYS.bio}
       </p>
       <p {...layer("How", "text")} className="mt-3 text-[17px] leading-relaxed text-(--mute)">
-        <Say words={SAYS.how} lang={lang} />
+        {SAYS.how}
       </p>
       <div {...layer("Buttons", "stack")} className="mt-8 flex flex-col gap-3 sm:grid sm:w-fit sm:grid-cols-2">
         <a {...layer("Button / Primary", "instance")} href="#projects" className={DARK}>
-          <Say words={SAYS.work} lang={lang} />
+          {SAYS.work}
         </a>
         <a {...layer("Button / Secondary", "instance")} href="#about" className={LIGHT}>
-          <Say words={SAYS.me} lang={lang} />
+          {SAYS.me}
         </a>
-        <Portfolios lang={lang} />
+        <Portfolios />
       </div>
       <Footer />
     </div>
@@ -117,21 +106,16 @@ const LARGE = 2
 /** The name turns blue with the pointer anywhere on the project. */
 const BLUE = " transition-colors group-hover:text-(--blue) group-focus-visible:text-(--blue)"
 
-export function ProjectsPage({ lang, projects, onOpen, hello }: { lang: Lang; projects: Shown[]; onOpen: (at: number) => void; hello: React.ReactNode }) {
-  const kind = ({ kind, year }: Shown) => (
-    <>
-      <Say words={kind} lang={lang} />
-      {year && ` · ${year}`}
-    </>
-  )
+export function ProjectsPage({ projects, onOpen, hello }: { projects: Shown[]; onOpen: (at: number) => void; hello: React.ReactNode }) {
+  const kind = ({ kind, year }: Shown) => [kind, year].filter(Boolean).join(" · ")
   return (
     <>
-      <header {...layer("Header", "stack")} dir={lang === "ur" ? "rtl" : undefined} className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <header {...layer("Header", "stack")} className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <h1 {...layer("Title", "text")} className="text-[clamp(36px,10vw,46px)] leading-tight font-semibold tracking-[-0.035em]">
-          <Say words={SAYS.projects} lang={lang} />
+          {SAYS.projects}
         </h1>
         <p {...layer("Question", "text")} className="flex items-center gap-2 text-[16px] text-(--mute)">
-          <Say words={SAYS.mind} lang={lang} /> {hello}
+          {SAYS.mind} {hello}
         </p>
       </header>
       <ul {...layer("Latest", "stack")} className="mt-8 grid gap-7 lg:grid-cols-2 lg:gap-5">
@@ -187,7 +171,7 @@ function Entry({ years, title, at, now }: { years: string; title: React.ReactNod
   )
 }
 
-export function AboutPage({ lang, projects, onOpen }: { lang: Lang; projects: Shown[]; onOpen: (at: number) => void }) {
+export function AboutPage({ projects, onOpen }: { projects: Shown[]; onOpen: (at: number) => void }) {
   const at = Math.max(
     0,
     projects.findIndex(({ id }) => id === "adventure-of-indus")
@@ -201,45 +185,45 @@ export function AboutPage({ lang, projects, onOpen }: { lang: Lang; projects: Sh
             <Image src="/images/sameer-portrait.png" alt="" fill sizes="64px" className="origin-[50%_8%] scale-[1.35] object-cover object-top" />
           </div>
           <h1 {...layer("Title", "text")} className="text-[clamp(36px,10vw,46px)] leading-tight font-semibold tracking-[-0.035em]">
-            <Say words={SAYS.about} lang={lang} />
+            {SAYS.about}
           </h1>
         </div>
         <div {...layer("Get in touch", "stack")} className="flex flex-wrap gap-2.5 lg:max-w-[700px] lg:justify-end">
           <a {...layer("Button / CV", "instance")} href={CV} download className={DARK}>
             <Icon name="download" size={16} />
-            <Say words={SAYS.cv} lang={lang} />
+            {SAYS.cv}
           </a>
           <a {...layer("Button / LinkedIn", "instance")} href={LINKEDIN} target="_blank" rel="noreferrer" className={LIGHT}>
             LinkedIn
           </a>
-          <Portfolios lang={lang} />
+          <Portfolios />
         </div>
       </header>
       <div className="mt-8 grid gap-10 lg:grid-cols-[340px_300px_1fr] lg:gap-9">
         <section {...layer("Experience", "stack")}>
           <h2 className={SMALL}>
-            <Say words={SAYS.experience} lang={lang} />
+            {SAYS.experience}
           </h2>
           <ul className="mt-4 ml-1.5">
             {WORKED.map(({ from, to, role, at }) => (
-              <Entry key={from} years={`${from} – ${to ?? (lang === "ur" ? "اب تک" : "now")}`} title={<Say words={role} lang={lang} />} at={at} now={!to} />
+              <Entry key={from} years={`${from} – ${to ?? "now"}`} title={role} at={at} now={!to} />
             ))}
           </ul>
         </section>
         <div className="flex flex-col gap-8">
           <section {...layer("Education", "stack")}>
             <h2 className={SMALL}>
-              <Say words={SAYS.education} lang={lang} />
+              {SAYS.education}
             </h2>
             <ul className="mt-4 ml-1.5">
               {LEARNED.map(({ from, to, what, at }) => (
-                <Entry key={from} years={`${from} – ${to}`} title={<Say words={what} lang={lang} />} at={at} />
+                <Entry key={from} years={`${from} – ${to}`} title={what} at={at} />
               ))}
             </ul>
           </section>
           <section {...layer("Certificates", "stack")}>
             <h2 className={SMALL}>
-              <Say words={SAYS.certificates} lang={lang} />
+              {SAYS.certificates}
             </h2>
             <ul className="mt-3 space-y-2.5">
               {CERTIFICATES.map(({ title, org, year }) => (
@@ -257,7 +241,7 @@ export function AboutPage({ lang, projects, onOpen }: { lang: Lang; projects: Sh
           {latest && (
             <section {...layer("Final year project", "stack")}>
               <h2 className={SMALL}>
-                <Say words={SAYS.latest} lang={lang} />
+                {SAYS.latest}
               </h2>
               <button {...layer(latest.name, "instance")} type="button" onClick={() => onOpen(at)} className="mt-4 block w-full rounded-xl border border-(--line) p-2 text-left transition-colors hover:bg-(--soft)">
                 <span style={{ backgroundColor: latest.paper }} className="relative block aspect-[16/10] overflow-hidden rounded-lg">
@@ -266,21 +250,21 @@ export function AboutPage({ lang, projects, onOpen }: { lang: Lang; projects: Sh
                 <span className="block px-1.5 pt-3 pb-1.5">
                   <span className="block text-[16px] font-semibold">{latest.name}</span>
                   <span className="block text-[13px] text-(--mute)">
-                    <Say words={latest.kind} lang={lang} /> · {latest.year}
+                    {latest.kind} · {latest.year}
                   </span>
                   <span className="mt-1.5 inline-block text-[13px] font-medium underline underline-offset-3">
-                    <Say words={SAYS.open} lang={lang} />
+                    {SAYS.open}
                   </span>
                 </span>
               </button>
               <a href="#projects" className="mt-3 inline-flex min-h-8 items-center text-[14px] font-semibold hover:underline">
-                <Say words={SAYS.all} lang={lang} />
+                {SAYS.all}
               </a>
             </section>
           )}
           <section {...layer("Tools", "stack")}>
             <h2 className={SMALL}>
-              <Say words={SAYS.tools} lang={lang} />
+              {SAYS.tools}
             </h2>
             <ul className="mt-3 flex flex-wrap gap-1.5">
               {TOOLS.map((tool) => (
@@ -295,7 +279,7 @@ export function AboutPage({ lang, projects, onOpen }: { lang: Lang; projects: Sh
       {/* On the canvas these are comments. */}
       <section className="mt-10 lg:hidden">
         <h2 className={SMALL}>
-          <Say words={SAYS.reviews} lang={lang} />
+          {SAYS.reviews}
         </h2>
         <ul className="mt-4 space-y-6">
           {[...TEAM_QUOTES, ...CLIENT_QUOTES].map(({ words, by, role, source }) => (
@@ -349,7 +333,7 @@ export function Scraps({ page, photos }: { page: string; photos: GalleryPhoto[] 
             <p className="font-mono text-[27px] text-(--mute) line-through">I’m Sameer Ahmed</p>
             <p className="font-semibold tracking-[-0.03em]">I’m Sameer Ahmed</p>
           </div>
-          {art("1894f5fb", "Tower Market", { left: -330, top: 420, rotate: "-4deg" }, 230)}
+          {art("4e4a59aa", "Brand stationery", { left: -370, top: 440, rotate: "-4deg" }, 290)}
           <div {...layer("Type", "text")} style={{ left: -120, top: 830 }} className="absolute">
             <p className={name}>Inter</p>
             <p className="text-[130px] leading-none font-semibold tracking-[-0.05em]">Aa</p>
@@ -376,25 +360,25 @@ export function Scraps({ page, photos }: { page: string; photos: GalleryPhoto[] 
             <p>check it on a phone. again.</p>
           </div>
           {art("18b0af49", "Self portrait", { left: 1190, top: 620, rotate: "4deg" }, 220)}
-          {art("8d647572", "Laptop, chai, charpai", { left: 620, top: 870, rotate: "-2deg" }, 210)}
+          {art("15906713", "Business cards", { left: 600, top: 850, rotate: "-2deg" }, 270)}
         </>
       )}
       {page === "projects" && (
         <>
-          {art("e22693c7", "Tree of hearts", { left: -290, top: 60, rotate: "-5deg" }, 200)}
-          {art("64dcf1c1", "Queen’s Gambit", { left: -270, top: 430, rotate: "4deg" }, 180)}
+          {art("512b2a75", "App icon in use", { left: -290, top: 60, rotate: "-5deg" }, 200)}
+          {art("dc0a9ce5", "Quote poster", { left: -270, top: 430, rotate: "4deg" }, 190)}
           {art("4d8284ec", "Farm eggs", { left: 1160, top: 40, rotate: "4deg" }, 210)}
           <div {...layer("Description", "text")} style={{ left: 1170, top: 330 }} className="absolute w-64 text-[15px] leading-relaxed">
             <p className={name}>Description</p>
             <p className="mt-1 font-semibold">Only screens on this page.</p>
             <p className="text-(--mute)">Logos, posters and print are in the graphic portfolio.</p>
           </div>
-          {art("d7e16b83", "Singer at dusk", { left: 1180, top: 500, rotate: "-3deg" }, 200)}
+          {art("95c3d804", "Van and app", { left: 1170, top: 500, rotate: "-3deg" }, 280)}
         </>
       )}
       {page === "about" && (
         <>
-          {art("b25e1b7b", "Sufi queen", { left: -330, top: 80, rotate: "-4deg" }, 250)}
+          {art("331bed97", "Book cover", { left: -350, top: 90, rotate: "-4deg" }, 280)}
           <div {...layer("Frame 40", "frame")} style={{ left: -310, top: 400 }} className="absolute">
             <p className={name}>Round or square?</p>
             <div className="mt-2 flex gap-3">
@@ -403,7 +387,7 @@ export function Scraps({ page, photos }: { page: string; photos: GalleryPhoto[] 
             </div>
           </div>
           {art("e58a06d7", "App icon", { left: 1170, top: 60, rotate: "5deg" }, 180)}
-          {art("c94ae3e4", "Sindh, folded", { left: 1160, top: 380, rotate: "-3deg" }, 290)}
+          {art("8304df3e", "Logo on dark", { left: 1160, top: 380, rotate: "-3deg" }, 290)}
         </>
       )}
     </div>
