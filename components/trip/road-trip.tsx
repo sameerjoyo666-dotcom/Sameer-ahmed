@@ -25,8 +25,8 @@ const SeaView = dynamic(() => import("@/components/trip/sea-view"), { ssr: false
 
 /** Keys that turn, and keys that set off. */
 const TURNS: Record<string, number> = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }
-const GO = ["arrowup", "w"]
-const STOP = ["backspace", "arrowdown", "s", " "]
+const GAS: Record<string, number> = { arrowup: 1, w: 1, arrowdown: -1, s: -1 }
+const BRAKE = [" ", "backspace"]
 
 /** The side each stop leaves open for the rickshaw, so the road zigzags past the words. */
 const FREE: Record<StopId, Side> = { top: "right", city: "left", seaview: "right", bazaar: "left", dhaba: "right", store: "left", valley: "right", mountains: "left", contact: "right" }
@@ -171,7 +171,7 @@ export function RoadTrip({ photos, urduFont, us = false }: RoadTripProps) {
   const leave = React.useCallback(() => go("scroll"), [go])
   const enter = React.useCallback((stop: StopId) => {
     if (stop !== "seaview") return setOpened(stop)
-    worldRef.current?.wheel(false, 0)
+    worldRef.current?.wheel(0, 0, false)
     setSea(true)
   }, [])
   const leaveSea = React.useCallback(() => setSea(false), [])
@@ -226,14 +226,29 @@ export function RoadTrip({ photos, urduFont, us = false }: RoadTripProps) {
     }
   }, [mode])
 
-  React.useEffect(() => {
-    const held = new Set<string>()
-    let going = false
-    const steer = () => {
-      let turn = 0
-      for (const key of held) turn += TURNS[key]
-      worldRef.current?.wheel(going, turn)
+  /** The driving keys that are down now. */
+  const heldRef = React.useRef(new Set<string>())
+  const press = React.useCallback(() => {
+    const held = heldRef.current
+    let [gas, turn] = [0, 0]
+    for (const key of held) {
+      gas += GAS[key] ?? 0
+      turn += TURNS[key] ?? 0
     }
+    worldRef.current?.wheel(Math.sign(gas), Math.sign(turn), BRAKE.some((key) => held.has(key)))
+  }, [])
+  // Nothing stays pressed when something else takes the keys.
+  React.useEffect(() => {
+    const drop = () => {
+      heldRef.current.clear()
+      press()
+    }
+    drop()
+    window.addEventListener("blur", drop)
+    return () => window.removeEventListener("blur", drop)
+  }, [mode, opened, looking, sea, press])
+
+  React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null
       if (event.ctrlKey || event.metaKey || event.altKey || target?.closest("input, textarea, dialog")) return
@@ -249,33 +264,23 @@ export function RoadTrip({ photos, urduFont, us = false }: RoadTripProps) {
       }
       // At a shop, the arrows scroll the words.
       if (modeRef.current !== "drive" || opened) return
-      const turns = key in TURNS
-      if (!turns && !GO.includes(key) && !STOP.includes(key)) return
+      if (!(key in TURNS) && !(key in GAS) && !BRAKE.includes(key)) return
       if (key === " " && target?.closest("button, a")) return
       event.preventDefault()
-      if (turns) held.add(key)
-      going = !STOP.includes(key)
-      if (going) setMoved(true)
-      steer()
+      heldRef.current.add(key)
+      if (key in GAS) setMoved(true)
+      press()
     }
     const onUp = (event: KeyboardEvent) => {
-      if (held.delete(event.key.toLowerCase())) steer()
-    }
-    const drop = () => {
-      held.clear()
-      going = false
-      steer()
+      if (heldRef.current.delete(event.key.toLowerCase())) press()
     }
     window.addEventListener("keydown", onKey)
     window.addEventListener("keyup", onUp)
-    window.addEventListener("blur", drop)
     return () => {
       window.removeEventListener("keydown", onKey)
       window.removeEventListener("keyup", onUp)
-      window.removeEventListener("blur", drop)
-      drop()
     }
-  }, [near, opened, looking, sea, hand, enter, leave])
+  }, [near, opened, looking, sea, hand, enter, leave, press])
 
   const onPlace = React.useCallback((name: string, stop: StopId) => setPlace({ name, stop }), [])
   const reachedRef = React.useRef(new Set<StopId>())
@@ -562,7 +567,7 @@ export function RoadTrip({ photos, urduFont, us = false }: RoadTripProps) {
         <p role="status" className={cn("pointer-events-none fixed top-[68px] left-1/2 md:top-4 z-20 w-max max-w-[92vw] -translate-x-1/2 rounded-full bg-white px-5 py-3 text-center text-[14.5px] font-semibold text-[#111216]", FLOAT)}>
           {light
               ? "Push the stick to drive. Every yellow ring is a checkpoint."
-              : "Press the up arrow to go, left and right to turn, Backspace to stop. Every yellow ring is a checkpoint."}
+              : "Hold the up arrow to go, down to brake and go back, left and right to turn. Every yellow ring is a checkpoint."}
         </p>
       )}
 

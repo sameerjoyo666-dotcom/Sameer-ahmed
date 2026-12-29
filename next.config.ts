@@ -1,8 +1,12 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  // Where the road trip was before it became the homepage.
-  redirects: async () => [{ source: "/trip", destination: "/", permanent: false }],
+  redirects: async () => [
+    // Where the road trip was at first.
+    { source: "/trip", destination: "/v1", permanent: false },
+    // Where the design file was before it became the homepage.
+    { source: "/v2", destination: "/", permanent: false },
+  ],
   headers: async () => [
     {
       source: "/:path*",

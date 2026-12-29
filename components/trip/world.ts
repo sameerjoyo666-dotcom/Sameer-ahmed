@@ -66,8 +66,8 @@ export interface WorldHandle {
   /** Lets the city come up, once everything has arrived. */
   open: () => void
   honk: () => void
-  /** Drives like a car: on and off, and -1 or 1 to turn left or right. */
-  wheel: (going: boolean, turn: number) => void
+  /** Drives like a car, by the keys held down: 1 for the accelerator or -1 for back, -1 or 1 to turn left or right, and the brake. */
+  wheel: (gas: number, turn: number, brake: boolean) => void
   /** While music plays, the rickshaw dances to it. */
   dance: (on: boolean) => void
   setMode: (mode: Mode) => void
@@ -151,6 +151,7 @@ const VIEWS = [
 ]
 const DRIVE_PITCH = (45 * Math.PI) / 180
 const TOP_SPEED = 12
+const BACK_SPEED = 5
 const ROAD = 1.55
 const GRAVITY = 22
 const SEA = -1.15
@@ -1386,11 +1387,13 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
   let shift: number | null = null
   let mode: Mode = "scroll"
   const stick = new THREE.Vector2()
-  const pedal = { going: false, turn: 0 }
-  const wheel = (going: boolean, turn: number) => {
-    pedal.going = going
+  /** The keys, as they are held down now. `turned` follows `turn`, as a real steering wheel takes a moment. */
+  const pedal = { gas: 0, turn: 0, turned: 0, brake: false }
+  const wheel = (gas: number, turn: number, brake: boolean) => {
+    pedal.gas = gas
     pedal.turn = turn
-    if (!going) stick.set(0, 0)
+    pedal.brake = brake
+    stick.set(0, 0)
   }
   let rolled = 0
   let drive = 0
@@ -1665,19 +1668,28 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
     if (stick.length() > 1) stick.normalize()
   }
   const canStand = (x: number, z: number) => onLand(x, z, 1)
-  /** Moves the rickshaw by the stick, sliding along whatever is in the way. */
+  /** Moves the rickshaw by the stick or the keys, sliding along whatever is in the way. */
   const driveOn = (delta: number) => {
-    // With the keys it keeps going the way it points, and turns from there.
-    if (pedal.going) stick.set(Math.cos(turned - pedal.turn * 0.5), -Math.sin(turned - pedal.turn * 0.5))
     const power = stick.length()
     let around = 0
     if (power > 0.08) {
       // The stick is as seen on the screen, so it turns with the view.
-      const aim = Math.atan2(-stick.y, stick.x) + (pedal.going ? 0 : hand.at[0])
+      const aim = Math.atan2(-stick.y, stick.x) + hand.at[0]
       around = Math.atan2(Math.sin(aim - turned), Math.cos(aim - turned))
       turned += clamp(around * 6, -3.8, 3.8) * delta
+      drive = damp(drive, power * TOP_SPEED * Math.max(0.3, Math.cos(around)), 1.9, delta)
+    } else {
+      const { gas, brake } = pedal
+      // Against the way it rolls, a pedal brakes first. Let go, it rolls out.
+      const rate = brake ? 5 : gas * drive < 0 ? 3 : gas ? 1.9 : 2
+      drive = damp(drive, brake || !gas ? 0 : gas > 0 ? TOP_SPEED : -BACK_SPEED, rate, delta)
+      if (!gas && Math.abs(drive) < 0.05) drive = 0
+      // It only turns while it rolls, and backwards the tail goes to that side.
+      pedal.turned = damp(pedal.turned, pedal.turn, 9, delta)
+      const swing = -pedal.turned * 2.6 * clamp(drive / 3.5, -1, 1)
+      turned += swing * delta
+      around = swing / 6
     }
-    drive = damp(drive, power > 0.08 ? power * TOP_SPEED * Math.max(0.3, Math.cos(around)) : 0, power > 0.08 ? 1.9 : 2.6, delta)
     let { x, z } = rickshaw.position
     const [nx, nz] = [x + Math.cos(turned) * drive * delta, z - Math.sin(turned) * drive * delta]
     if (canStand(nx, nz)) [x, z] = [nx, nz]
@@ -1690,8 +1702,8 @@ export function createWorld({ scene, lens, canvas, light, reducedMotion, urduFon
       if (Math.abs(dx) > room || Math.abs(dz) > room) continue
       const gap = Math.hypot(dx, dz) || 0.01
       if (gap >= room) continue
-      const into = -(dx * Math.cos(turned) - dz * Math.sin(turned)) / gap
-      if (into > 0.55 && drive > 5) squashSpeed += 1.4
+      const into = (-(dx * Math.cos(turned) - dz * Math.sin(turned)) / gap) * (drive < 0 ? -1 : 1)
+      if (into > 0.55 && Math.abs(drive) > 5) squashSpeed += 1.4
       if (solid.mark && sheep.includes(solid.mark) && !solid.mark.hop) {
         hop(solid.mark, 4)
         solid.mark.tap?.()
