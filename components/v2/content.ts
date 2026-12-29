@@ -106,19 +106,19 @@ export const PROJECTS: Project[] = [
     paper: "#d5e4e5",
   },
   {
-    id: "dashrecon",
-    name: "Dashrecon App",
-    kind: "Mobile app",
+    id: "mobile-app",
+    name: "Mobile App",
+    kind: "iOS and Android",
     year: "2026",
     about:
       "An app for people who run mobile phone stores. They see sales by store and by employee, find payments the carrier still owes them, follow the team feed and chat, and raise a ticket when something goes wrong.",
     facts: [["Role", "UI/UX design"], ["Made for", "iOS, Android"], ["Tools", "Figma"]],
     photos: [],
     screens: [
-      { id: "dashrecon-cover", width: 2000, height: 1000 },
-      { id: "dashrecon-app", width: 1106, height: 750 },
+      { id: "mobile-app-cover", width: 2000, height: 1000 },
+      { id: "mobile-app-screens", width: 1106, height: 750 },
     ],
-    link: "https://www.figma.com/design/cjbQrSQVL16tgPgtoGvjDh/Dashrecon-Mobile-App-for-dev?node-id=4414-6121",
+    link: "https://www.figma.com/design/cjbQrSQVL16tgPgtoGvjDh/Mobile-App?node-id=4414-6121",
     paper: "#dfe3f5",
   },
   {
