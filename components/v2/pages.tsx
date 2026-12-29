@@ -48,10 +48,11 @@ export function HomePage({ still }: { still: boolean }) {
   }, [still])
   return (
     <div {...layer("Hero", "stack")} className="flex flex-1 flex-col items-stretch lg:mx-auto lg:w-[600px] lg:justify-center">
-      <div {...layer("Photo", "image")} className="relative size-24 overflow-hidden rounded-full bg-[#dfe6ff]">
-        <Image src="/images/sameer-portrait.png" alt="Sameer Ahmed" fill priority sizes="96px" className="origin-[50%_8%] scale-[1.35] object-cover object-top" />
+      {/* The sizes here are larger than what shows at first: on a computer people zoom in. */}
+      <div {...layer("Photo", "image")} className="-mt-4 -ml-3 w-46 lg:-mt-6 lg:w-48">
+        <Image src="/images/sameer-hero.webp" alt="Sameer Ahmed" width={950} height={880} priority quality={90} sizes="(min-width: 1024px) 950px, 184px" draggable={false} className="block h-auto w-full" />
       </div>
-      <h1 {...layer("Hello", "text")} className="mt-6 text-[clamp(32px,9vw,42px)] leading-tight font-medium tracking-[-0.035em]">
+      <h1 {...layer("Hello", "text")} className="mt-3 text-[clamp(32px,9vw,42px)] leading-tight font-medium tracking-[-0.035em]">
         {SAYS.hey}{" "}
         <Menu
           label={`Name: ${name}`}
@@ -124,7 +125,7 @@ export function ProjectsPage({ projects, onOpen, hello }: { projects: Shown[]; o
             <button {...layer(shown.name, "frame")} type="button" onClick={() => onOpen(i)} className="group block w-full text-left">
               <span style={{ backgroundColor: shown.paper }} className="relative block aspect-[2/1] overflow-hidden rounded-lg border border-(--line) max-lg:aspect-[4/3]">
                 <span className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03]">
-                  <Cover shown={shown} sizes="(min-width: 1024px) 460px, 90vw" first />
+                  <Cover shown={shown} sizes="(min-width: 1024px) 1200px, 90vw" first />
                 </span>
               </span>
               <span className="mt-3 flex flex-col gap-0.5 lg:flex-row lg:items-baseline lg:justify-between">
@@ -145,7 +146,7 @@ export function ProjectsPage({ projects, onOpen, hello }: { projects: Shown[]; o
               className="group grid w-full grid-cols-[84px_1fr_20px] items-center gap-x-4 px-3 py-2.5 text-left transition-colors hover:bg-(--soft) lg:grid-cols-[84px_1fr_270px_20px] lg:gap-x-5 lg:py-1.5"
             >
               <span style={{ backgroundColor: shown.paper }} className="relative block aspect-[8/5] overflow-hidden rounded-md border border-(--line) max-lg:row-span-2">
-                <Cover shown={shown} sizes="140px" />
+                <Cover shown={shown} sizes="(min-width: 1024px) 480px, 140px" />
               </span>
               <span className={"text-[17px] leading-snug font-semibold max-lg:self-end" + BLUE}>{shown.name}</span>
               <span className="text-[14px] text-(--mute) max-lg:col-start-2 max-lg:self-start">{kind(shown)}</span>
@@ -182,7 +183,7 @@ export function AboutPage({ projects, onOpen }: { projects: Shown[]; onOpen: (at
       <header {...layer("Header", "stack")} className="flex flex-col gap-6 border-b border-(--line) pb-8 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
           <div {...layer("Avatar", "image")} className="relative size-16 overflow-hidden rounded-full bg-[#dfe6ff]">
-            <Image src="/images/sameer-portrait.png" alt="" fill sizes="64px" className="origin-[50%_8%] scale-[1.35] object-cover object-top" />
+            <Image src="/images/sameer-face.webp" alt="" fill sizes="(min-width: 1024px) 540px, 64px" className="object-cover" />
           </div>
           <h1 {...layer("Title", "text")} className="text-[clamp(36px,10vw,46px)] leading-tight font-semibold tracking-[-0.035em]">
             {SAYS.about}
@@ -245,7 +246,7 @@ export function AboutPage({ projects, onOpen }: { projects: Shown[]; onOpen: (at
               </h2>
               <button {...layer(latest.name, "instance")} type="button" onClick={() => onOpen(at)} className="mt-4 block w-full rounded-xl border border-(--line) p-2 text-left transition-colors hover:bg-(--soft)">
                 <span style={{ backgroundColor: latest.paper }} className="relative block aspect-[16/10] overflow-hidden rounded-lg">
-                  <Cover shown={latest} sizes="(min-width: 1024px) 240px, 90vw" />
+                  <Cover shown={latest} sizes="(min-width: 1024px) 750px, 90vw" />
                 </span>
                 <span className="block px-1.5 pt-3 pb-1.5">
                   <span className="block text-[16px] font-semibold">{latest.name}</span>
@@ -304,14 +305,14 @@ export function Scraps({ page, photos }: { page: string; photos: GalleryPhoto[] 
     return (
       photo && (
         <div key={start} {...layer(name, "image")} style={{ ...place, width }} className="absolute border-[7px] border-white bg-white shadow-[0_10px_28px_-12px_rgb(0_0_0/0.4)]">
-          <Image src={largeSrc(photo.id)} alt="" width={photo.width} height={photo.height} sizes={`${width}px`} draggable={false} className="block h-auto w-full" />
+          <Image src={largeSrc(photo.id)} alt="" width={photo.width} height={photo.height} sizes={`${width * 2.5}px`} draggable={false} className="block h-auto w-full" />
         </div>
       )
     )
   }
   const face = (look: string) => (
     <div className={`relative overflow-hidden bg-[#dfe6ff] ${look}`}>
-      <Image src="/images/sameer-portrait.png" alt="" fill sizes="120px" className="origin-[50%_8%] scale-[1.35] object-cover object-top" />
+      <Image src="/images/sameer-face.webp" alt="" fill sizes="540px" className="object-cover" />
     </div>
   )
   const name = "text-[13px] text-(--mute)"

@@ -132,7 +132,7 @@ function Pin({ x, y, letter, color, label, open, onOpen, children }: PinProps) {
 const Said = ({ letter, color, name, children }: { letter?: string; color?: string; name: string; children: React.ReactNode }) => (
   <div className="flex gap-2.5 not-first:mt-3 not-first:border-t not-first:border-(--line) not-first:pt-3">
     <span style={{ backgroundColor: color ?? "#dfe6ff" }} className="relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-full text-[12px] font-semibold text-white">
-      {letter ?? <Image src="/images/sameer-portrait.png" alt="" fill sizes="28px" className="origin-[50%_8%] scale-[1.35] object-cover object-top" />}
+      {letter ?? <Image src="/images/sameer-face.webp" alt="" fill sizes="28px" className="object-cover" />}
     </span>
     <div className="min-w-0">
       <p className="font-semibold">{name}</p>

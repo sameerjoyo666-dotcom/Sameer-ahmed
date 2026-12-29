@@ -106,6 +106,22 @@ export const PROJECTS: Project[] = [
     paper: "#d5e4e5",
   },
   {
+    id: "dashrecon",
+    name: "Dashrecon App",
+    kind: "Mobile app",
+    year: "2026",
+    about:
+      "An app for people who run mobile phone stores. They see sales by store and by employee, find payments the carrier still owes them, follow the team feed and chat, and raise a ticket when something goes wrong.",
+    facts: [["Role", "UI/UX design"], ["Made for", "iOS, Android"], ["Tools", "Figma"]],
+    photos: [],
+    screens: [
+      { id: "dashrecon-cover", width: 2000, height: 1000 },
+      { id: "dashrecon-app", width: 1106, height: 750 },
+    ],
+    link: "https://www.figma.com/design/cjbQrSQVL16tgPgtoGvjDh/Dashrecon-Mobile-App-for-dev?node-id=4414-6121",
+    paper: "#dfe3f5",
+  },
+  {
     id: "portfolio-game",
     name: "Portfolio game",
     kind: "3D website",
@@ -218,7 +234,7 @@ export const TEAM: { job: string; color: string; says: string[] }[] = [
 
 /** Joke threads in the file. Real reviews are in trip/content.ts and keep their source. */
 export const THREADS: { page: PageId; x: number; y: number; job: string; asks: string; answer: string }[] = [
-  { page: "home", x: 408, y: 104, job: "Client", asks: "Can we make the photo bigger?", answer: "We can. We won’t." },
+  { page: "home", x: 470, y: 104, job: "Client", asks: "Can we make the photo bigger?", answer: "We can. We won’t." },
   { page: "projects", x: 505, y: 158, job: "Hamad, QA", asks: "Did anyone test this on a small phone?", answer: "Twice." },
   { page: "about", x: 396, y: 172, job: "Dev", asks: "Six jobs. Which one was the hardest?", answer: "The next one." },
 ]

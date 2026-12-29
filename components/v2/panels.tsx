@@ -59,7 +59,7 @@ export function LeftPanel({ page, away, layers, picked, menu, onPick, onHover, o
     <aside aria-label="File" className={`v2-left ${PANEL} left-2 w-56 lg:flex ${away ? "-translate-x-64" : ""}`}>
       <div className="flex items-center gap-2.5 px-3 pt-3">
         <span className="relative size-8 shrink-0 overflow-hidden rounded-full bg-[#dfe6ff]">
-          <Image src="/images/sameer-portrait.png" alt="" fill sizes="32px" className="origin-[50%_8%] scale-[1.35] object-cover object-top" />
+          <Image src="/images/sameer-face.webp" alt="" fill sizes="32px" className="object-cover" />
         </span>
         <Menu label="File menu" choices={menu} className="flex flex-col items-start rounded-md text-left" place="top-full left-0 mt-3">
           <span className="flex items-center gap-1 text-[13.5px] font-semibold">

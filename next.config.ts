@@ -1,6 +1,8 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
+  // 90 is for the photo on the homepage.
+  images: { qualities: [75, 90] },
   redirects: async () => [
     // Where the road trip was at first.
     { source: "/trip", destination: "/v1", permanent: false },
